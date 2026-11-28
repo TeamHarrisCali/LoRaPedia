@@ -1,10 +1,11 @@
-import { ReactNode, useRef } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 
 export interface TabDef { id: string; label: string; badge?: ReactNode }
 
 /** An accessible tab strip (arrow keys, Home and End move between tabs). The page shows the panel for the active tab with <TabPanel>. */
 export function Tabs({ tabs, active, onChange, label }: { tabs: TabDef[]; active: string; onChange: (id: string) => void; label: string }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  useEffect(() => { refs.current[active]?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [active]);
   function move(to: number) { const t = tabs[(to + tabs.length) % tabs.length]; onChange(t.id); refs.current[t.id]?.focus(); }
   function onKey(e: React.KeyboardEvent, i: number) {
     if (e.key === "ArrowRight") { e.preventDefault(); move(i + 1); }

@@ -46,23 +46,22 @@ export function WikipediaPackages({ onChanged }: { onChanged?: () => void }) {
       <SectionTitle hint="Pick one. It downloads, joins the library and is indexed for you.">
         Wikipedia
       </SectionTitle>
-      <ul className="grid gap-3 xl:grid-cols-2">
+      <ul className="divide-y divide-line border-y border-line">
         {list.map((p) => {
           const needs = p.needs_mb ?? p.approx_mb * 4; // download plus its search index
           const tooBig = free !== undefined && needs / 1000 > free && p.state === "available";
           const others = installed.filter((o) => o.id !== p.id);
           const pct = Math.round(p.progress * 100);
           return (
-            <li key={p.id} className={`rounded-md border p-4 ${p.recommended && p.state === "available" ? "border-amber/60" : "border-line"} bg-bg`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-lg font-semibold">{p.name}</h3>
-                {p.recommended && <Badge tone="amber">Recommended</Badge>}
-                <span className="ml-auto text-right font-mono text-sm text-muted">≈ {fmtSize(p.approx_mb)}<span className="block text-xs">{fmtSize(needs)} with index</span></span>
+            <li key={p.id} className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[1fr_9rem]">
+              <div>
+                <p><span className="font-semibold">{p.name}</span>{p.recommended && p.state === "available" && <span className="ml-2 text-xs text-amber-text">start here</span>}</p>
+                <p className="text-sm text-muted">{p.blurb}</p>
+                <p className="text-xs text-muted">{p.good_for}</p>
               </div>
-              <p className="mt-1 text-sm text-muted">{p.blurb}</p>
-              <p className="mt-1 text-xs text-muted">{p.good_for}</p>
+              <p className="font-mono text-sm tabular-nums sm:text-right">≈ {fmtSize(p.approx_mb)}<span className="block text-xs text-muted">{fmtSize(needs)} with index</span></p>
 
-              <div className="mt-3">
+              <div className="sm:col-span-2">
                 {p.state === "available" && (confirm === p.id ? (
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span>Replace {others.map((o) => o.name).join(", ")}?</span>
@@ -72,11 +71,11 @@ export function WikipediaPackages({ onChanged }: { onChanged?: () => void }) {
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant={p.recommended && others.length === 0 ? "primary" : "secondary"} icon="download" busy={busy === p.id} disabled={tooBig}
+                    <Button icon="download" busy={busy === p.id} disabled={tooBig}
                       onClick={() => (others.length ? setConfirm(p.id) : void install(p, false))}>
                       {others.length ? "Install instead" : "Install"}
                     </Button>
-                    {tooBig && <Badge tone="danger">Needs more disk space ({free} GB free)</Badge>}
+                    {tooBig && <span className="text-xs text-danger">needs about {fmtSize(needs)} free; {free} GB is free</span>}
                   </div>
                 ))}
 
@@ -120,7 +119,7 @@ export function WikipediaPackages({ onChanged }: { onChanged?: () => void }) {
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-muted">The big number is the download. The search index is stored beside it and is about three times larger, so the second figure is the free space to plan for (measured on Quick Reference; the larger packages are estimates). Images are never used, so image-heavy editions are not offered. Only one is needed: more articles means a slower index, not necessarily better answers.</p>
+      <p className="mt-3 text-xs text-muted">The first figure is the download; the second is the space to plan for, because the search index is stored beside it and is about three times larger (measured on Quick Reference, estimated for the rest). Only one package is needed: more articles means a slower index, not necessarily better answers.</p>
     </Card>
   );
 }

@@ -2,7 +2,7 @@ import { Pager } from "../components/Pager";
 import { usePaged } from "../lib/usePaged";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { LINE_COLORS, LineChart, type Line } from "../components/LineChart";
+import { LineChart, type Line } from "../components/LineChart";
 import { Card, EmptyState, Field, PageHeader, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { timeAgo } from "../lib/format";
@@ -37,8 +37,8 @@ export function Telemetry() {
   const meta = METRICS.find((m) => m.key === metric)!;
   const convert = (v: number) => metric === "temperature" && units.temperature === "F" ? v * 9 / 5 + 32 : metric === "uptime_s" ? v / 3600 : v;
   const unit = metric === "temperature" ? (units.temperature === "F" ? " °F" : " °C") : meta.unit;
-  const lines: Line[] = Object.entries(series.data?.series ?? {}).map(([id, pts], i) => ({
-    id, label: names[id] ?? id, color: LINE_COLORS[i % LINE_COLORS.length], points: pts.map(([t, v]) => [t, convert(v)] as [number, number]),
+  const lines: Line[] = Object.entries(series.data?.series ?? {}).map(([id, pts]) => ({
+    id, label: names[id] ?? id, points: pts.map(([t, v]) => [t, convert(v)] as [number, number]),
   }));
   const toggle = (id: string) => setChosen((c) => c.includes(id) ? c.filter((x) => x !== id) : c.length < 12 ? [...c, id] : c);
   const avg = sensors.data?.average;
@@ -95,7 +95,7 @@ export function Telemetry() {
               <a className="inline-flex items-center rounded-md border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted" href="/api/mesh/telemetry/export.csv?days=30" download>Export 30 days (CSV)</a>
             </div>
             <div className="overflow-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full whitespace-nowrap text-left text-sm">
                 <thead className="text-muted"><tr><th className="py-1 pr-3 font-normal">When</th><th className="pr-3 font-normal">Node</th><th className="pr-3 font-normal">Battery</th><th className="pr-3 font-normal">Voltage</th><th className="pr-3 font-normal">Channel</th><th className="pr-3 font-normal">Temp</th><th className="pr-3 font-normal">Humidity</th><th className="font-normal">Signal</th></tr></thead>
                 <tbody>
                   {readingPage.slice.map((r, i) => (

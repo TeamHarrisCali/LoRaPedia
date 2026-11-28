@@ -41,10 +41,10 @@ export function StatusBar({ menuButton, onMenu, onFind }: { menuButton: RefObjec
       <nav aria-label="Status" className="flex flex-wrap items-center gap-1">
         <Link to="/radio" className={item}>
           <span key={rxTick} className={`inline-flex rounded-full ${rxTick ? "pulse" : ""}`}><Dot tone={radio.tone} label={radio.text} /></span>
-          <span className="hidden sm:inline">Radio</span>
+          <span className="hidden sm:inline">Radio</span><span className="hidden font-mono text-xs text-muted lg:inline">{h ? (h.radio === "meshtastic" ? "connected" : "simulator") : "?"}</span>
         </Link>
-        <Link to="/model" className={item}><Dot tone={llmDot.tone} label={llmDot.text} /><span className="hidden sm:inline">Model</span></Link>
-        <Link to="/knowledge" className={item}><Dot tone={index.tone} label={index.text} /><span className="hidden sm:inline">Knowledge</span>{pct !== null && <span className="font-mono text-sm text-amber-text">{h?.indexing === "paused" ? "paused " : ""}{pct}%</span>}</Link>
+        <Link to="/model" className={item}><Dot tone={llmDot.tone} label={llmDot.text} /><span className="hidden sm:inline">Model</span><span className="hidden font-mono text-xs text-muted lg:inline">{llm.data ? (llm.data.ok ? (llm.data.detail === "mock" ? "demo" : "ready") : "not ready") : "…"}</span></Link>
+        <Link to="/knowledge" className={item}><Dot tone={index.tone} label={index.text} /><span className="hidden sm:inline">Knowledge</span>{pct !== null ? <span className="font-mono text-sm text-amber-text">{h?.indexing === "paused" ? "paused " : ""}{pct}%</span> : <span className="hidden font-mono text-xs text-muted lg:inline">{h ? (h.knowledge_base === "index" ? "ready" : "demo") : "?"}</span>}</Link>
       </nav>
       <span className="ml-auto flex items-center gap-3 text-sm text-muted">
         <button type="button" onClick={onFind} aria-label="Go to a page or node" className="rounded-md p-2 hover:bg-raised hover:text-ink md:hidden"><Icon name="search" size={18} /></button>

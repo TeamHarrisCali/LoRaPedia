@@ -24,13 +24,13 @@ function BusiestChart({ values }: { values: number[] }) {
   const max = Math.max(1, ...values), top = values.indexOf(Math.max(...values));
   const W = 640, H = 170, L = 34, B = 20, bw = (W - L) / 24;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Average packets per hour of the day. The busiest hour is ${hourLabel(top)}.`}>
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[34rem]" role="img" aria-label={`Average packets per hour of the day. The busiest hour is ${hourLabel(top)}.`}>
       {[0, 0.5, 1].map((f) => <g key={f}><line x1={L} x2={W} y1={H - B - f * (H - B - 8)} y2={H - B - f * (H - B - 8)} stroke="var(--line)" /><text x={L - 4} y={H - B - f * (H - B - 8) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{(max * f).toFixed(max < 10 ? 1 : 0)}</text></g>)}
       {values.map((v, h) => {
         const bh = (v / max) * (H - B - 8);
         return <g key={h}><rect x={L + h * bw + 2} y={H - B - bh} width={bw - 4} height={Math.max(bh, 0)} rx="2" fill={h === top && v > 0 ? "var(--amber)" : "var(--teal)"}><title>{`${hourLabel(h)}: ${v.toFixed(1)} packets per hour on average`}</title></rect>{h % 3 === 0 && <text x={L + h * bw + bw / 2} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--muted)">{pad(h)}</text>}</g>;
       })}
-    </svg>
+    </svg></div>
   );
 }
 
@@ -45,7 +45,7 @@ function Heatmap({ hours }: { hours: [number, number][] }) {
   if (days.length === 0) return <p className="text-sm text-muted">Nothing recorded yet.</p>;
   const cw = 22, ch = 20, L = 74;
   return (
-    <svg viewBox={`0 0 ${L + 24 * cw} ${days.length * ch + 22}`} className="w-full" role="img" aria-label="Packets heard in each hour over the last days. Darker is busier; grey means nothing was recorded.">
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${L + 24 * cw} ${days.length * ch + 22}`} className="w-full min-w-[34rem]" role="img" aria-label="Packets heard in each hour over the last days. Darker is busier; grey means nothing was recorded.">
       {days.map((d, r) => (
         <g key={d}>
           <text x={L - 6} y={r * ch + 14} textAnchor="end" fontSize="10" fill="var(--muted)">{new Date(d + "T12:00").toLocaleDateString([], { weekday: "short", day: "numeric" })}</text>
@@ -53,7 +53,7 @@ function Heatmap({ hours }: { hours: [number, number][] }) {
         </g>
       ))}
       {[0, 6, 12, 18].map((h) => <text key={h} x={L + h * cw + cw / 2} y={days.length * ch + 14} textAnchor="middle" fontSize="10" fill="var(--muted)">{pad(h)}</text>)}
-    </svg>
+    </svg></div>
   );
 }
 
@@ -72,13 +72,13 @@ function Hops({ trend, daily }: { trend: MeshHopTrend; daily: boolean }) {
   const label = (key: string) => daily ? new Date(key + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" }) : hourLabel(new Date(Number(key) * HOUR_MS).getHours());
   const every = Math.max(1, Math.ceil(buckets.length / 8));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Packets heard, by how many relays they passed through.">
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[34rem]" role="img" aria-label="Packets heard, by how many relays they passed through.">
       {[0, 0.5, 1].map((f) => <g key={f}><line x1={L} x2={W} y1={H - B - f * (H - B - 8)} y2={H - B - f * (H - B - 8)} stroke="var(--line)" /><text x={L - 4} y={H - B - f * (H - B - 8) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{Math.round(max * f)}</text></g>)}
       {buckets.map(([key, a], i) => {
         let y = H - B;
         return <g key={key}>{a.map((n, k) => { const bh = (n / max) * (H - B - 8); y -= bh; return bh > 0 ? <rect key={k} x={L + i * bw + 1} y={y} width={Math.max(bw - 2, 1)} height={bh} fill={HOP_COLORS[k]}><title>{`${label(key)}: ${n} ${HOP_LABELS[k]}`}</title></rect> : null; })}{i % every === 0 && <text x={L + i * bw + bw / 2} y={H - 6} textAnchor="middle" fontSize="10" fill="var(--muted)">{label(key)}</text>}</g>;
       })}
-    </svg>
+    </svg></div>
   );
 }
 
@@ -108,7 +108,7 @@ export function Trends() {
               <Field label="Kind of packet" htmlFor="tr-kind"><select id="tr-kind" className="field" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Everything</option>{(packets.data?.kinds ?? []).map(([k, n]) => <option key={k} value={k}>{kindName(k)} ({n})</option>)}</select></Field>
             </div>
             <BusiestChart values={values} />
-            {Math.max(...values) > 0 && <p className="mt-1 text-sm text-muted">Busiest around {hourLabel(busyHour)}, with about {values[busyHour].toFixed(1)} packets an hour.{spanH < 48 ? ` Only ${spanH} hour${spanH === 1 ? "" : "s"} have been recorded so far, so treat this as a first look: it gets more meaningful with every day that passes.` : ""}</p>}
+            {Math.max(...values) > 0 && <p className="mt-1 text-sm text-muted">Busiest around {hourLabel(busyHour)}, with about {Math.round(values[busyHour])} packets an hour.{spanH < 48 ? ` Only ${spanH} hour${spanH === 1 ? "" : "s"} have been recorded so far, so treat this as a first look: it gets more meaningful with every day that passes.` : ""}</p>}
           </Card>
           <Card className="mb-5">
             <SectionTitle hint="One square per hour. A stronger colour means more packets; grey means nothing was recorded.">The last week, hour by hour</SectionTitle>

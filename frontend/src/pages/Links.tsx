@@ -3,6 +3,7 @@ import { usePaged } from "../lib/usePaged";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { snrColor } from "../components/MeshMap";
+import { SignalGlyph } from "../components/SignalGlyph";
 import { Card, EmptyState, Field, PageHeader, Readout, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { timeAgo } from "../lib/format";
@@ -21,7 +22,7 @@ function Scatter({ links, miles }: { links: MeshLink[]; miles: boolean }) {
   const X = (v: number) => L + (v / xmax) * (W - L - R), Y = (s: number) => T + (1 - (s - lo) / (hi - lo)) * (H - T - B);
   const yTicks = [-20, -15, -10, -5, 0, 5, 10].filter((t) => t >= lo && t <= hi);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Signal strength against distance for each node heard directly, with the weakest decodable signal marked.">
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[34rem]" role="img" aria-label="Signal strength against distance for each node heard directly, with the weakest decodable signal marked.">
       {yTicks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={Y(t)} y2={Y(t)} stroke="var(--line)" /><text x={L - 6} y={Y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted)">{t}</text></g>)}
       {[0, 0.25, 0.5, 0.75, 1].map((f) => <text key={f} x={X(xmax * f)} y={H - 10} textAnchor="middle" fontSize="11" fill="var(--muted)">{(xmax * f).toFixed(xmax < 10 ? 1 : 0)}</text>)}
       <text x={W - R} y={H - 1} textAnchor="end" fontSize="11" fill="var(--muted)">{miles ? "miles" : "km"} from this radio</text>
@@ -31,7 +32,7 @@ function Scatter({ links, miles }: { links: MeshLink[]; miles: boolean }) {
         const x = X(p.distance_km! * (miles ? 1 / KM_PER_MILE : 1));
         return <g key={p.id}><line x1={x} x2={x} y1={Y(p.snr_min)} y2={Y(p.snr_max)} stroke={snrColor(p.snr_avg)} strokeWidth="2" strokeOpacity="0.6" /><circle cx={x} cy={Y(p.snr_avg)} r="5" fill={snrColor(p.snr_avg)} stroke="var(--bg)" strokeWidth="1.5"><title>{`${p.name}: average ${p.snr_avg} dB (worst ${p.snr_min}, best ${p.snr_max}), ${p.packets} packets`}</title></circle></g>;
       })}
-    </svg>
+    </svg></div>
   );
 }
 
@@ -73,7 +74,7 @@ export function Links() {
                   {linkPage.slice.map((l) => (
                     <tr key={l.id} className="border-t border-line">
                       <td className="py-1 pr-3"><Link className="underline" to={`/nodes/${encodeURIComponent(l.id)}`}>{l.name}</Link></td>
-                      <td className="pr-3"><span className="inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: snrColor(l.snr_avg) }} aria-hidden /> {l.snr_avg} dB</td>
+                      <td className="pr-3"><span className="inline-flex items-center gap-1.5"><SignalGlyph snr={l.snr_avg} />{l.snr_avg} dB</span></td>
                       <td className="pr-3 text-muted">{l.snr_min} to {l.snr_max}</td><td className="pr-3">{l.rssi_avg} dBm</td><td className="pr-3">{l.packets}</td>
                       <td className="pr-3">{l.distance_km === null ? "–" : fmtDistance(l.distance_km, units.distance)}</td><td className="text-muted">{timeAgo(l.last)}</td>
                     </tr>

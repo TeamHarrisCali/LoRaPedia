@@ -77,8 +77,8 @@ export function Limits() {
           tabs={TABS.map((t) => ({ ...t, badge: <Badge>{counts[t.id]}</Badge> }))} />
         <div className="mb-3 flex flex-wrap items-end gap-3">
           <input aria-label="Search nodes" type="search" className="field max-w-xs" placeholder="Search name or id…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className="flex items-end gap-2">
-            <div className="w-64"><NodePicker id="lim-add" label="Add a node by id" allowId value={adding} onChange={setAdding} placeholder="Add a node: type an id…"
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-64"><NodePicker id="lim-add" label="Add a node by id" allowId value={adding} onChange={setAdding} placeholder="Add a node: type an id…"
               nodes={nodes.map((n) => ({ id: n.id, label: n.name, detail: n.id }))} /></div>
             <Button disabled={!NODE_ID.test(adding)} onClick={add}>Add</Button>
           </div>
@@ -100,7 +100,7 @@ export function Limits() {
                         <tr key={n.id} className="border-t border-line align-middle">
                           <td className="py-2 pr-3"><span className="font-medium">{n.name}</span><span className="block font-mono text-xs text-muted">{n.id}{n.last_asked ? ` · asked ${timeAgo(n.last_asked)}` : n.last_heard ? ` · heard ${timeAgo(n.last_heard)}` : ""}</span></td>
                           <td className="pr-3"><span className={full ? "font-semibold text-amber-text" : ""}>{n.asked_today}{cap > 0 ? ` of ${cap}` : ""}</span>{full && <> <Badge tone="amber">limit reached</Badge></>}<span className="block text-xs text-muted">{n.asked_total} in all</span></td>
-                          <td className="pr-3"><input aria-label={`Own daily limit for ${n.name}`} type="number" min={0} max={1000} className="field w-24" placeholder={String(defaultCap)} value={n.custom_cap ?? ""} onChange={(e) => setOwn(n.id, e.target.value)} /></td>
+                          <td className="pr-3"><input aria-label={`Own daily limit for ${n.name}`} type="number" min={0} max={1000} className="field w-24" placeholder={defaultCap > 0 ? String(defaultCap) : "none"} value={n.custom_cap ?? ""} onChange={(e) => setOwn(n.id, e.target.value)} /></td>
                           <td className="pr-3"><input type="checkbox" role="switch" aria-label={`Block ${n.name}`} className="h-5 w-5" checked={n.blocked} onChange={(e) => set({ blocklist: flip(draft.blocklist, n.id, e.target.checked) })} /></td>
                           <td><input type="checkbox" role="switch" aria-label={`Allow ${n.name}`} className="h-5 w-5" checked={n.allowed} onChange={(e) => set({ allowlist: flip(draft.allowlist, n.id, e.target.checked) })} /></td>
                         </tr>

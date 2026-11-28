@@ -107,6 +107,28 @@ export function MeshMap({ nodes, trails, routes = [], links = [], selected, onSe
   const showGrid = !tiles || noPictures;   // the grid is the fallback: with a street map behind it, it only gets in the way
 
   const showAllLabels = nodes.length <= 20 || v.z >= 12;
+  // Labels yield to each other: the selected node and this radio are placed first, then the rest in order; one that would land on top of a label already placed is left out
+  // (it still has its dot, and its name is one tap away). Roughly 7 px a letter at 12 px type.
+  // A label goes to the right of its dot, or to the left if the right is taken, and is left out if neither is free. "Taken" means another label or another node's dot.
+  const shown = new Map<string, "right" | "left">();
+  {
+    type Box = { x0: number; x1: number; y0: number; y1: number };
+    const hit = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const dots = nodes.map((n) => ({ id: n.id, box: { x0: px(n.lon) - 9, x1: px(n.lon) + 9, y0: py(n.lat) - 9, y1: py(n.lat) + 9 } }));
+    const placed: Box[] = [];
+    const order = [...nodes].sort((a, b) => Number(b.id === selected) * 2 + Number(b.us) - (Number(a.id === selected) * 2 + Number(a.us)));
+    for (const n of order) {
+      const x = px(n.lon), y = py(n.lat);
+      if (x < -20 || y < -20 || x > size.w + 20 || y > size.h + 20) continue;
+      if (!(showAllLabels || n.id === selected || n.us)) continue;
+      const w = 4 + n.short.length * 7;
+      const options: ["right" | "left", Box][] = [["right", { x0: x + 10, x1: x + 10 + w, y0: y - 8, y1: y + 8 }], ["left", { x0: x - 10 - w, x1: x - 10, y0: y - 8, y1: y + 8 }]];
+      const free = options.find(([, b]) => !placed.some((p) => hit(b, p)) && !dots.some((d) => d.id !== n.id && hit(b, d.box)));
+      if (!free) continue;
+      placed.push(free[1]);
+      shown.set(n.id, free[0]);
+    }
+  }
   const down = (e: React.PointerEvent) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, vx: v.x, vy: v.y, moved: false }; };
   const move = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -171,7 +193,7 @@ export function MeshMap({ nodes, trails, routes = [], links = [], selected, onSe
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(sel ? null : n.id); } }}>
               <circle cx={x} cy={y} r={sel ? 11 : n.us ? 9 : 7} fill={n.us ? "none" : TONE[n.tone]} stroke={n.us || sel ? "var(--ink)" : n.direct ? "var(--ink)" : "var(--bg)"} strokeWidth={n.us || sel ? 3 : n.direct ? 2 : 1.5} />
               {n.us && <circle cx={x} cy={y} r={3} fill="var(--ink)" />}
-              {(showAllLabels || sel || n.us) && <text x={x + 12} y={y + 4} fontSize="12" fill="var(--ink)" stroke="var(--surface)" strokeWidth="3" paintOrder="stroke">{n.short}</text>}
+              {shown.has(n.id) && <text x={shown.get(n.id) === "left" ? x - 12 : x + 12} textAnchor={shown.get(n.id) === "left" ? "end" : "start"} y={y + 4} fontSize="12" fill="var(--ink)" stroke="var(--surface)" strokeWidth="3" paintOrder="stroke">{n.short}</text>}
             </g>
           );
         })}

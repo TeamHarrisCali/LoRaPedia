@@ -5,6 +5,25 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.6.0-beta.3] - 2026-11-28
+
+A test version for the beta channel: **the second part of the visual pass** (the first part is in 0.6.0-beta.2). Interface only; nothing about how LoRaPedia works changed.
+
+### Changed
+- **Wikipedia packages are a plain list**, not a grid of cards: name and description on the left, the download size and the space with the index on the right, and "start here" in
+  amber on the recommended one. A package that does not fit on the disk says how much is needed in plain red text instead of a pill.
+- **Telemetry and other time charts draw quiet grey lines**; the node you point at, or pick in the list under the chart, turns amber and comes to the front, and its latest value is
+  read out. One line is always amber. (Eight rainbow lines are gone.)
+- **The status bar says what each thing is doing** in small type where there is room: *Radio simulator / connected*, *Model ready / demo / not ready*, *Knowledge ready / demo / 42%*.
+- **A signal glyph before every signal figure** on Nodes and Link quality (it was only on the Dashboard).
+- **Map labels no longer overlap.** A label goes on the right of its dot, or the left if that is taken, and is left out if neither is free (the selected node and this radio are placed first).
+- Charts (Trends, Link quality, Telemetry) scroll sideways on a phone instead of shrinking their labels to a few pixels; the Telemetry table scrolls instead of wrapping each cell onto three lines.
+
+### Fixed
+- Limits: the "Add" button no longer runs off the card on a phone, and an empty own-limit box says "none" (it showed "0", which looked like a limit of zero).
+- A tab chosen earlier is scrolled into view in a long tab strip (Knowledge on a phone).
+- Trends: "about 95 packets an hour" (false precision) is "about 95".
+
 ## [0.6.0-beta.2] - 2026-11-28
 
 A test version for the beta channel: **a visual pass, so the interface looks less like a template.** The colours, the dark and paper themes, the amber

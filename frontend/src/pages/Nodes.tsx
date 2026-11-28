@@ -1,4 +1,5 @@
 import { Pager } from "../components/Pager";
+import { SignalGlyph } from "../components/SignalGlyph";
 import { usePaged } from "../lib/usePaged";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -163,7 +164,7 @@ export function Nodes() {
                         <span className="block truncate font-mono text-xs text-muted">{n.short ? `${n.short} · ` : ""}{n.id}{n.hw ? ` · ${n.hw}` : ""}</span>
                       </span>
                       <span className="text-sm text-muted">{hops(n)}</span>
-                      <span className="w-16 text-right text-sm text-muted">{n.snr === null ? "" : `${n.snr} dB`}</span>
+                      <span className="flex w-20 items-center justify-end gap-1.5 text-sm text-muted">{n.snr === null ? "" : <><SignalGlyph snr={n.snr} />{n.snr} dB</>}</span>
                       <span className="w-16 text-right text-sm">{battery(n.battery)}</span>
                       <span className="w-20 text-right text-sm text-muted">{n.last_heard ? timeAgo(n.last_heard) : "never"}</span>
                     </button>
