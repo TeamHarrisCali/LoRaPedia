@@ -151,6 +151,26 @@ The two-pass default avoids this: prefer it.
 If you change the embedding model after indexing, the index must be rebuilt (different models make incompatible
 vectors). The installer asks before doing this, and your files are never deleted by it.
 
+### Moving a library to another computer
+
+Downloading a big Wikipedia file takes a while, and indexing it takes hours. If one computer has already done that, hand the result to
+another: **Knowledge → Export and import**.
+
+- **Export** makes one `.tar` file with the Wikipedia files you tick and, optionally, the search index already built for them. Your browser
+  saves it; building the index part first can take a minute for a big index, and the browser starts saving after that.
+- **Import** (on the other computer) reads the bundle's contents *before* uploading it, so you see what is inside, what is already in
+  this library, and any problem, and only then sends it. The files are checked (sizes, checksums, that each one is a real Wikipedia file and
+  the index is the shape LoRaPedia writes) before anything is moved into place, and the index is merged in one step, so a failed import adds nothing.
+- **The search model has to match.** The index holds vectors made by one embedding model (`hash-384`, or e.g. `ollama:nomic-embed-text`).
+  A bundle can only be added to an index built with the same one. A computer with an empty index takes the bundle's; if its *setting* differs, the page says
+  which model to choose on the Model page. Without the index (untick *Include the search index*) a bundle carries only the Wikipedia files and
+  works with any model, but the files arrive unindexed.
+- Importing something already in the library needs **Replace** (it overwrites the file and its index). Indexing must be stopped while either
+  is running, and the page must stay open until the import says it is done.
+- **Disk space:** an import needs room for the files plus the index twice while it is merged; an export needs room for the index part once.
+  The page checks and tells you before it starts. A bundle is an ordinary tar: `tar tf lorapedia-library-….tar` lists it. It holds no paths from the
+  computer that made it, and nothing in it is ever used as a path on the one that reads it.
+
 ## Setting up the Meshtastic radio
 
 Short version. Details and tips are in [docs/MESHTASTIC.md](docs/MESHTASTIC.md).
@@ -289,7 +309,7 @@ Everything is editable in the UI; nothing requires environment variables. Where 
 |---|---|
 | **Radio** (tabs: Connection, Replies) | Connection (USB / network / Bluetooth / simulator), trigger prefixes, hop limit, **byte limit (50 to 233)**, multi-part and its cap, pause between sends |
 | **Model** (tabs: Models, Tuning and prompt, Try it) | Language and embedding model (install with progress), temperature, max tokens, passages retrieved, system prompt (with *Reset to default*), a "try it" box showing the byte count |
-| **Knowledge** (tabs: Library, Indexing, Test a search) | Wikipedia files, downloads, indexing, a search playground |
+| **Knowledge** (tabs: Library, Indexing, Export and import, Test a search) | Wikipedia files, downloads, indexing, [moving a library to another computer](#moving-a-library-to-another-computer), a search playground |
 | **Map** | Every node with a known position, with a scale bar: pan, zoom, search, filter by how recently it was heard, optional movement trails, and a card with distance from this radio. The background is a plain offline grid; an optional **street map** from OpenStreetMap can be turned on (see [Street map](#street-map)) |
 | **Traceroute** | Ask the mesh which way a packet takes to one node and back, with the signal at each hop, drawn on a map and saved to a history. It transmits, so it only ever runs when you press the button: one at a time, the same node at most every 30 seconds, never to everyone, never from the AI |
 | **Link quality** | How well your radio hears the nodes that reach it directly: signal against distance with the decode limit marked, and a table. Also available as an overlay on the Map |

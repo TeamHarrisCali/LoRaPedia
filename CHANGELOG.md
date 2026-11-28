@@ -5,6 +5,26 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.6.0-beta.1] - 2026-11-28
+
+A test version for the beta channel.
+
+### Added
+- **Export and import of the library.** *Knowledge → Export and import* saves the Wikipedia files you choose, and optionally the search index
+  already built for them, as one `.tar` file, and adds such a bundle to another LoRaPedia: the download and the hours of indexing are done
+  once. The import page reads the bundle's manifest first (before uploading anything), so it shows what is inside, what is already in the
+  library (**Replace** is needed to overwrite it) and any problem, such as a search model that does not match the existing index, or too little
+  disk space. Files are received as a stream (a multi-gigabyte bundle is never held in memory), checked (sizes, sha256 checksums, that each ZIM
+  opens, that the index database is the shape LoRaPedia writes and holds nothing else) and only then put in place; the index rows are merged in
+  a single transaction, so a failed import changes nothing. Names inside a bundle are never used as paths. A bundle carries no path from the
+  computer that made it. Indexing must be stopped while either runs. An index can only be added to an index built with the same embedding model;
+  a computer with an empty index takes the bundle's, and the page says when its *setting* differs. On a 200,000-passage index, export built its index
+  part in about 10 seconds and import merged it in about 10.
+- A library entry named with characters other than letters, digits, dots, dashes and underscores cannot be exported (the page says so).
+
+### Changed
+- Internal: `remove_zim` now shares its row-deletion code with the importer (`remove_zim_rows`), working on any connection to an index database.
+
 ## [0.5.0] - 2026-11-09
 
 **Clear questions, now stable.** This is [0.5.0-beta.3] with nothing added: tested on a copy of a real node and promoted. It also carries what

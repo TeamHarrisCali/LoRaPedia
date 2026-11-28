@@ -38,6 +38,21 @@ CREATE TABLE IF NOT EXISTS index_state (
 """
 
 
+def remove_zim_rows(db: sqlite3.Connection, name: str) -> None:
+    """Delete one library entry and everything indexed from it, on any connection to an index database (the caller commits)."""
+    has_vec = db.execute("SELECT v FROM meta WHERE k='embedder'").fetchone() is not None
+    db.execute("INSERT INTO chunks_fts(chunks_fts, rowid, title, text) SELECT 'delete', id, title, text FROM chunks WHERE zim=?", (name,))
+    if has_vec:
+        db.execute("DELETE FROM vec_chunks WHERE rowid IN (SELECT id FROM chunks WHERE zim=?)", (name,))
+    db.execute("DELETE FROM chunks WHERE zim=?", (name,))
+    db.execute("DELETE FROM index_state WHERE zim=?", (name,))
+    db.execute("DELETE FROM zims WHERE name=?", (name,))
+    if has_vec and db.execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is None:
+        # Empty index: forget the embedder so a different one can be chosen next time.
+        db.execute("DROP TABLE IF EXISTS vec_chunks")
+        db.execute("DELETE FROM meta WHERE k IN ('embedder','dim')")
+
+
 class IndexMismatch(RuntimeError):
     pass
 
@@ -99,17 +114,7 @@ class Index:
 
     def remove_zim(self, name: str) -> None:
         """Drop a library entry and everything indexed from it (the ZIM file itself is untouched)."""
-        self.db.execute("INSERT INTO chunks_fts(chunks_fts, rowid, title, text) "
-                        "SELECT 'delete', id, title, text FROM chunks WHERE zim=?", (name,))
-        if self._meta("embedder"):
-            self.db.execute("DELETE FROM vec_chunks WHERE rowid IN (SELECT id FROM chunks WHERE zim=?)", (name,))
-        self.db.execute("DELETE FROM chunks WHERE zim=?", (name,))
-        self.db.execute("DELETE FROM index_state WHERE zim=?", (name,))
-        self.db.execute("DELETE FROM zims WHERE name=?", (name,))
-        if self.db.execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is None and self._meta("embedder"):
-            # Empty index: forget the embedder so a different one can be chosen next time.
-            self.db.execute("DROP TABLE IF EXISTS vec_chunks")
-            self.db.execute("DELETE FROM meta WHERE k IN ('embedder','dim')")
+        remove_zim_rows(self.db, name)
         self.db.commit()
 
     # ---- writing ------------------------------------------------------------------------

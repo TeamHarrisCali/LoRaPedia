@@ -8,15 +8,18 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.requests import ClientDisconnect
+from starlette.background import BackgroundTask
 from pydantic import BaseModel
 
 from . import __version__, demo, fitter, system
 from .download import Downloader, DownloadError, fetch_catalog
 from .embed import EmbedError
 from .ollama import PullManager, list_models, native_base
+from . import bundle as library_bundle
 from . import packages
 
 from .backups import MAX_UPLOAD_BYTES, BackupError, BackupService
@@ -132,6 +135,7 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     """`llm` / `embedder` / `radio_options` override the configured backends (used by tests and demos)."""
     data = Path(data_dir or os.environ.get("LORAPEDIA_DATA", "data"))
     (data / "zim").mkdir(parents=True, exist_ok=True)
+    library_bundle.cleanup_stale(data)  # temporary folders of an export or import that never finished
     store = Store(data / "lorapedia.db")
     index = Index(data / "index.db")
     state = {"settings": store.load_settings()}
@@ -453,6 +457,77 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
 
     # ---- knowledge base -----------------------------------------------------------------
 
+    # ---- moving a library between computers (see bundle.py) -----------------------------
+
+    transfer: dict = {"exporting": False, "job": None}
+
+    def transfer_running() -> bool:
+        job = transfer["job"]
+        return transfer["exporting"] or (job is not None and job.running)
+
+    def transfer_guard() -> None:
+        if transfer_running():
+            raise HTTPException(409, "A library export or import is already running.")
+        if indexer.progress.state in ("running", "paused"):
+            raise HTTPException(409, "Indexing is in progress. Let it finish (or stop it) first: the index is being written.")
+
+    @app.get("/api/kb/export/plan")
+    async def kb_export_plan():
+        return await asyncio.to_thread(library_bundle.export_plan, index, data)
+
+    @app.get("/api/kb/export")
+    async def kb_export(names: list[str] = Query(default=[]), with_index: bool = True):
+        transfer_guard()
+        transfer["exporting"] = True
+        try:
+            export = await asyncio.to_thread(library_bundle.make_export, index, data, names, with_index)
+        except library_bundle.BundleError as exc:
+            transfer["exporting"] = False
+            raise HTTPException(exc.status, str(exc)) from exc
+        except BaseException:
+            transfer["exporting"] = False
+            raise
+
+        def stream():
+            try:
+                yield from export.stream()
+            finally:
+                transfer["exporting"] = False
+
+        return StreamingResponse(stream(), media_type="application/x-tar", background=BackgroundTask(export.cleanup),
+                                 headers={"Content-Length": str(export.size), "Content-Disposition": f'attachment; filename="{export.filename}"'})
+
+    @app.post("/api/kb/import")
+    async def kb_import(request: Request, replace: bool = False):
+        """The body is the bundle itself, streamed (not a form): it can be many gigabytes. Progress: GET /api/kb/import/status."""
+        transfer_guard()
+        chunks = {r[0]: r[1] for r in index.db.execute("SELECT zim, COUNT(*) FROM chunks GROUP BY zim")}
+        target = {"zims": {z["name"] for z in index.list_zims()}, "chunks": chunks, "embedder": index.embedder_name(), "index_path": index.path}
+        total = request.headers.get("content-length")
+        job = library_bundle.ImportJob(data, target, replace=replace, node_embedder=current_embedder().name, total=int(total) if total and total.isdigit() else None)
+        transfer["job"] = job
+        job.start()
+        try:
+            async for chunk in request.stream():
+                await asyncio.to_thread(job.feed, chunk)
+            await asyncio.to_thread(job.end_feed)
+            await asyncio.to_thread(job.read_done.wait, 3600)   # the bundle is read and checked (its checksums included) before we answer
+            if job.read_failure:
+                raise library_bundle.BundleError(*job.read_failure)
+        except library_bundle.BundleError as exc:   # the worker already refused it: say why, now, instead of reading the rest
+            await asyncio.to_thread(job.wait)
+            raise HTTPException(exc.status, str(exc)) from exc
+        except ClientDisconnect:
+            job.abort("The upload was interrupted.")
+            await asyncio.to_thread(job.wait)
+            raise HTTPException(400, "The upload was interrupted.") from None
+        return job.as_dict()
+
+    @app.get("/api/kb/import/status")
+    async def kb_import_status():
+        job = transfer["job"]
+        return job.as_dict() if job else {"phase": "idle"}
+
     @app.get("/api/kb/library")
     async def library():
         return index.list_zims()
@@ -486,6 +561,8 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     async def index_start(body: IndexStart):
         if not index.get_zim(body.zim):
             raise HTTPException(404, "Not in the library.")
+        if transfer_running():
+            raise HTTPException(409, "A library export or import is running. Start indexing when it has finished.")
         indexer.embedder = current_embedder()
         try:
             indexer.start(body.zim, max_articles=body.max_articles, lead_only=body.lead_only, mode=body.mode)

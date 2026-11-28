@@ -89,6 +89,7 @@ not be indexed yet.
 | `retrieval/hybrid.py` | BM25 + vector search, rank fusion, rerank. |
 | `llm/openai_compat.py` | Chat client for Ollama, llama.cpp, LM Studio (OpenAI-style API). |
 | `download.py`, `ollama.py` | Resumable ZIM downloads and Kiwix catalog; model listing and pulls. |
+| `bundle.py` | Moving a library between computers as one tar: manifest, a standalone `index.db` holding only the chosen files' passages, full-text rows and vectors, the ZIMs, then checksums. Export is a streamed generator (exact length known up front); import is a worker thread reading the upload as a stream, validating everything, then merging the index rows with `ATTACH` + `INSERT … SELECT` (ids shifted past the largest in use) in one transaction. Never uses a name from the bundle as a path. |
 | `store.py` | Settings and the query log (SQLite). Clearing the log (`delete_queries`, `delete_query`) removes the delivery records that hang off it, overwrites the text (`secure_delete`) and compacts the file; the API then also forgets the follow-up memory and, when anything from today went, the engine's in-memory daily counts. |
 | `mesh/observe.py` | Turns a received packet or the radio's node list into checked facts (positions, sensor readings, names, hops, signal). Pure. |
 | `mesh/store.py` | `mesh.db`: remembered nodes, telemetry, position trails, hourly packet/signal/hop counts, your notes; pruning. |

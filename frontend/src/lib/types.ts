@@ -181,6 +181,16 @@ export interface IndexProgress {
   params: { max_articles?: number | null; lead_only?: boolean };
   mode?: "all" | "fast"; phase?: "all" | "first" | "rest"; phase_label?: string;
 }
+/** Moving a library between computers (backend bundle.py). */
+export interface ExportItem { name: string; title: string; available: boolean; problem: string | null; zim_bytes: number; articles: number; indexed_chunks: number; status: string }
+export interface ExportPlan { items: ExportItem[]; total_chunks: number; index_bytes: number; embedder: string | null; free_bytes: number }
+export interface BundleItem { name: string; title: string; zim_bytes: number; entries?: number; articles?: number; index: { chunks: number; articles?: number; status?: string; phase?: string } | null }
+export interface BundleManifest { format: number; app_version: string; created: number; embedder: string | null; dim: number | null; index_bytes: number; items: BundleItem[] }
+export interface ImportStatus {
+  phase: "idle" | "receiving" | "checking" | "installing" | "indexing" | "done" | "error";
+  message?: string; error?: string | null; received?: number; total?: number | null; started?: number; finished?: number | null;
+  result?: { added: string[]; replaced: string[]; chunks: Record<string, number>; embedder: string | null; matches_settings: boolean | null; node_embedder: string | null } | null;
+}
 export interface KbStats { articles: number; chunks: number; disk_bytes: number; last_indexed: number | null; embedder: string | null }
 export interface CatalogEntry { variant: string; filename: string; date: string; size: string; url: string; description: string }
 export interface DownloadJob {

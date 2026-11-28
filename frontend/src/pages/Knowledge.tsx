@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { IndexControls } from "../components/IndexControls";
+import { LibraryTransfer } from "../components/LibraryTransfer";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
 import { WikipediaPackages } from "../components/WikipediaPackages";
 import { ZimLibrary } from "../components/ZimLibrary";
@@ -11,7 +12,7 @@ import { useToast } from "../lib/toast";
 import type { IndexProgress, KbStats, SearchResult } from "../lib/types";
 import { usePoll } from "../lib/usePoll";
 
-const TABS = [{ id: "library", label: "Library" }, { id: "indexing", label: "Indexing" }, { id: "search", label: "Test a search" }];
+const TABS = [{ id: "library", label: "Library" }, { id: "indexing", label: "Indexing" }, { id: "transfer", label: "Export and import" }, { id: "search", label: "Test a search" }];
 
 /** What the Indexing tab shows when you are looking at another tab: whether work is going on, and how far it has got. */
 function indexBadge(p: IndexProgress | null | undefined) {
@@ -61,6 +62,11 @@ export function Knowledge() {
       <TabPanel id="indexing" active={tab}>
       <div className="mb-5"><IndexControls onDone={() => void stats.reload()} /></div>
       </TabPanel>
+
+      {/* Kept mounted while hidden: leaving this tab must not lose an upload that is under way. */}
+      <div role="tabpanel" id="panel-transfer" aria-labelledby="tab-transfer" hidden={tab !== "transfer"}>
+        <LibraryTransfer onChanged={() => void stats.reload()} />
+      </div>
 
       <TabPanel id="search" active={tab}>
       <Card>
