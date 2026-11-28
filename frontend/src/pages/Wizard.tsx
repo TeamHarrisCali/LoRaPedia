@@ -37,7 +37,7 @@ function HardwareStep() {
   return (
     <>
       <dl className="mb-4 grid gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
-      <p className="rounded-lg border border-line bg-bg p-3 text-sm">{hw.data?.suggestions.note} We will suggest a model that suits this machine in the next step.</p>
+      <p className="rounded-md border border-line bg-bg p-3 text-sm">{hw.data?.suggestions.note} We will suggest a model that suits this machine in the next step.</p>
       {h.disk_free_gb < 5 && <p className="mt-3 text-sm text-danger" role="alert">Less than 5 GB free. The small Wikipedia file needs about 1 GB and a model about 2 GB.</p>}
     </>
   );
@@ -52,16 +52,16 @@ function ModelStep() {
   return (
     <>
       <h3 className="mb-2 text-lg font-semibold">Language model</h3>
-      {demo ? <p className="mb-3 rounded-lg border border-amber/60 p-3 text-sm">Demo mode is on: answers quote Wikipedia directly, no model needed. <button className="underline" onClick={() => void patch({ llm_backend: "openai" })}>Use a real model instead</button></p>
+      {demo ? <p className="mb-3 rounded-md border border-amber/60 p-3 text-sm">Demo mode is on: answers quote Wikipedia directly, no model needed. <button className="underline" onClick={() => void patch({ llm_backend: "openai" })}>Use a real model instead</button></p>
         : <ModelInstaller kind="llm" current={settings.llm_model} onChoose={(t) => void patch({ llm_model: t, llm_backend: "openai" })} />}
       <h3 className="mb-2 mt-6 text-lg font-semibold">Embedding model</h3>
-      {settings.embed_backend === "hash" ? <p className="mb-3 rounded-lg border border-amber/60 p-3 text-sm">Keyword-only search is on. <button className="underline" onClick={() => void patch({ embed_backend: "ollama" })}>Use an embedding model instead</button></p>
+      {settings.embed_backend === "hash" ? <p className="mb-3 rounded-md border border-amber/60 p-3 text-sm">Keyword-only search is on. <button className="underline" onClick={() => void patch({ embed_backend: "ollama" })}>Use an embedding model instead</button></p>
         : <>
           <ModelInstaller kind="embed" current={settings.embed_model} onChoose={(t) => void patch({ embed_model: t })} />
           <p className="mt-3 text-sm text-muted">Do not want to download one? <button className="underline" onClick={() => void patch({ embed_backend: "hash" })}>Use keyword-only search</button>. It works instantly but finds fewer reworded questions.</p>
         </>}
       {!(demo && settings.embed_backend === "hash") && (
-        <div className="mt-6 rounded-lg border border-line bg-bg p-3">
+        <div className="mt-6 rounded-md border border-line bg-bg p-3">
           <p className="mb-2 text-sm">No internet or in a hurry? Skip the downloads and try everything first.</p>
           <Button onClick={() => void patch({ llm_backend: "mock", embed_backend: "hash" })}>Use demo mode for now</Button>
           <Help>You can install real models later from the Model page.</Help>
@@ -91,7 +91,7 @@ function TestStep() {
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
         <label className="sr-only" htmlFor="wz-q">Test question</label>
         <input id="wz-q" className="field min-w-56 flex-1" value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" variant="primary" icon="send" busy={sending}>Ask</Button>
+        <Button type="submit" busy={sending}>Ask</Button>
       </form>
       {sending && <p className="mt-3 text-sm text-muted" role="status">Thinking… the first answer can take a while while the model loads.</p>}
       {note && <p className="mt-3 text-sm text-amber-text" role="status">{note}</p>}
@@ -142,7 +142,7 @@ export function Wizard() {
     : cur.key === "index" && !hasIndex ? "Index at least some articles to continue, or skip this step." : null;
   return (
     <>
-      <PageHeader title="Set up LoRaPedia" subtitle="Six short steps, about ten minutes. Every step can be skipped and revisited, and your progress is saved." />
+      <PageHeader title="Set up LoRaPedia" subtitle="Six steps, about ten minutes. Skip any and come back." />
       <div className="flex flex-col gap-5 lg:flex-row">
         <ol className="flex shrink-0 gap-2 overflow-x-auto lg:w-64 lg:flex-col" aria-label="Setup steps">
           {STEPS.map((s, i) => {
@@ -150,7 +150,7 @@ export function Wizard() {
             return (
               <li key={s.key}>
                 <button onClick={() => void update({ step: i })} aria-current={i === step ? "step" : undefined}
-                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left ${i === step ? "border-amber bg-raised" : "border-line hover:bg-raised"}`}>
+                  className={`flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left ${i === step ? "border-amber bg-raised" : "border-line hover:bg-raised"}`}>
                   <Check done={done} />
                   <span className="min-w-0"><span className="block whitespace-nowrap text-sm font-semibold">{i + 1}. {s.title}</span>
                     <span className="hidden text-xs text-muted lg:block">{skipped ? "Skipped" : s.blurb}</span></span>

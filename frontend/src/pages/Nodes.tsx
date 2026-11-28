@@ -3,7 +3,7 @@ import { usePaged } from "../lib/usePaged";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Sparkline } from "../components/Sparkline";
-import { Badge, Button, Card, EmptyState, Field, PageHeader, SectionTitle } from "../components/ui";
+import { Badge, Button, Card, EmptyState, Field, PageHeader, Readout, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { fmtDuration, timeAgo } from "../lib/format";
 import { useToast } from "../lib/toast";
@@ -22,16 +22,6 @@ const match = (n: MeshNode, f: Filter) =>
 const num = (v: number | null | undefined, digits = 1, unit = "") => (v === null || v === undefined ? "–" : `${v.toFixed(digits)}${unit}`);
 const battery = (v: number | null) => (v === null ? "–" : v > 100 ? "powered" : `${Math.round(v)}%`);
 const hops = (n: MeshNode) => (n.hops === null ? "–" : n.hops === 0 ? "direct" : `${n.hops} hop${n.hops > 1 ? "s" : ""}`);
-
-function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 font-display text-2xl">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
-    </div>
-  );
-}
 
 function Series({ rows, pick, label, unit, digits = 1 }: { rows: TelemetryRow[]; pick: (r: TelemetryRow) => number | null; label: string; unit: string; digits?: number }) {
   const data = rows.map(pick).filter((v): v is number => v !== null);
@@ -79,7 +69,7 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
   return (
     <Card as="div">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="font-display text-xl">{n.display}</h2>
+        <h2 className="font-serif text-xl">{n.display}</h2>
         {n.us && <Badge tone="teal">this radio</Badge>}
         <Badge tone={n.live ? "teal" : "muted"}>{n.live ? "in the radio's list" : "remembered"}</Badge>
         {n.via_mqtt ? <Badge>via MQTT</Badge> : null}
@@ -90,7 +80,7 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
       </dl>
       {tel.length > 1 && (
         <div className="mb-4">
-          <SectionTitle hint="What this node reported over the last week, as heard by your radio.">History</SectionTitle>
+          <SectionTitle hint="The last week, as heard by your radio.">History</SectionTitle>
           <Series rows={tel} pick={(r) => r.battery} label="Battery" unit="%" digits={0} />
           <Series rows={tel} pick={(r) => r.voltage} label="Voltage" unit=" V" digits={2} />
           <Series rows={tel} pick={(r) => r.channel_util} label="Channel use" unit="%" />
@@ -98,7 +88,7 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
           <Series rows={tel} pick={(r) => r.humidity} label="Humidity" unit="%" digits={0} />
         </div>
       )}
-      <SectionTitle hint="Yours alone: kept on this computer, never sent over the radio.">Your label and note</SectionTitle>
+      <SectionTitle hint="Private: stays on this computer.">Your label and note</SectionTitle>
       <Field label="Label" htmlFor="nl" help="Your own name for this node, shown instead of the name it gave itself."><input id="nl" className="field" maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} placeholder={n.name ?? n.short ?? ""} /></Field>
       <Field label="Note" htmlFor="nn"><textarea id="nn" className="field min-h-20" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <Button variant="primary" busy={busy} disabled={!dirty} onClick={() => void save()}>Save</Button>
@@ -132,16 +122,17 @@ export function Nodes() {
   const s = d?.summary;
   return (
     <>
-      <PageHeader title="Nodes" subtitle="Every node your radio has heard, kept on this computer. Nothing here is sent anywhere." />
-      {d && !d.recording && <p role="status" className="mb-4 rounded-lg border border-line bg-surface p-3 text-sm text-amber-text">Recording is switched off in Settings, so this list is not growing.</p>}
+      <PageHeader title="Nodes" subtitle="Every node your radio has heard. Kept on this computer." />
+      {d && !d.recording && <p role="status" className="mb-4 rounded-md border border-line bg-surface p-3 text-sm text-amber-text">Recording is switched off in Settings, so this list is not growing.</p>}
       {data.error && !d && <p role="alert" className="mb-4 text-danger">{errorText(data.error)}</p>}
       {s && (
-        <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Tile label="Known nodes" value={s.nodes_total} sub={`${s.heard_24h} heard in 24 h`} />
-          <Tile label="Heard in the last hour" value={s.heard_1h} sub={`${s.heard_15m} in the last 15 min`} />
-          <Tile label="Direct neighbours" value={s.direct} sub="heard with no relay" />
-          <Tile label="With a position" value={s.with_position} sub={s.avg_channel_util !== null ? `channel use ${s.avg_channel_util}%` : undefined} />
-        </div>
+        <Readout items={[
+          { label: "Known nodes", value: s.nodes_total, note: `${s.heard_24h} heard in 24 h` },
+          { label: "Heard in the last hour", value: s.heard_1h, note: `${s.heard_15m} in the last 15 min` },
+          { label: "Direct neighbours", value: s.direct, note: "no relay" },
+          { label: "With a position", value: s.with_position },
+          ...(s.avg_channel_util !== null ? [{ label: "Channel use", value: `${s.avg_channel_util}%`, note: "average" }] : []),
+        ]} />
       )}
       {d && d.nodes.length === 0 ? (
         <Card>
@@ -162,7 +153,7 @@ export function Nodes() {
               <span className="self-center text-sm text-muted">{shown.length} of {d.nodes.length}</span>
             </div>
             {shown.length === 0 ? <p className="text-sm text-muted">No node matches.</p> : (
-              <ul className="divide-y divide-line rounded-xl border border-line bg-surface" aria-label="Nodes">
+              <ul className="divide-y divide-line rounded-md border border-line bg-surface" aria-label="Nodes">
                 {paged.slice.map((n) => (
                   <li key={n.id}>
                     <button type="button" aria-current={n.id === id ? "true" : undefined} onClick={() => nav(`/nodes/${encodeURIComponent(n.id)}`)}

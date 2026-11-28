@@ -18,7 +18,7 @@ export function RadioHelpBox({ help }: { help: RadioHelp }) {
   }
 
   return (
-    <details open={help.open} className="mb-4 rounded-lg border border-line bg-bg p-3 text-sm">
+    <details open={help.open} className="mb-4 rounded-md border border-line bg-bg p-3 text-sm">
       <summary className="cursor-pointer font-medium">
         <span className={help.open ? "text-amber-text" : ""}>{help.title}</span>
         <span className="ml-2 font-normal text-muted">{help.open ? "what to do" : "what to check"}</span>
@@ -31,7 +31,7 @@ export function RadioHelpBox({ help }: { help: RadioHelp }) {
             <span className="text-muted">{c.label}</span>
             <Button variant="ghost" aria-label={`Copy: ${c.label}`} onClick={() => void onCopy(c.text)}>{copied === c.text ? "Copied" : "Copy"}</Button>
           </div>
-          <pre className="overflow-auto rounded-lg border border-line bg-surface p-2 font-mono text-xs">{c.text}</pre>
+          <pre className="overflow-auto rounded-md border border-line bg-surface p-2 font-mono text-xs">{c.text}</pre>
         </div>
       ))}
       {help.facts && (

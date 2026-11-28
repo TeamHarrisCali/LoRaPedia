@@ -59,10 +59,10 @@ export function Limits() {
 
   return (
     <>
-      <PageHeader title="Limits" subtitle="Who may ask, and how many questions each node may ask per day. Block someone, answer only a few chosen nodes, or give one node its own allowance." />
+      <PageHeader title="Limits" subtitle="Who may ask, and how often: block a node, allow only some, or set a daily limit." />
 
       <Card className="mb-5">
-        <SectionTitle hint="On top of the rate limit in Settings, which only spaces questions out. A node over its limit is told once, then ignored until tomorrow (this computer's midnight). Commands such as ?ping and ?stats never count.">Daily limit</SectionTitle>
+        <SectionTitle hint="Beyond the rate limit in Settings. A node over its limit is told once, then ignored until midnight. Commands never count.">Daily limit</SectionTitle>
         <div className="max-w-xs">
           <Field label="Questions per node per day" htmlFor="lim-default" help="0 means no limit. Each node can have its own number below.">
             <input id="lim-default" type="number" min={0} max={1000} className="field" value={defaultCap} onChange={(e) => set({ daily_limit_default: Math.max(0, Math.min(1000, Math.round(Number(e.target.value)) || 0)) })} />
@@ -72,7 +72,7 @@ export function Limits() {
       </Card>
 
       <Card className="mb-5">
-        <SectionTitle hint="Everyone the radio has heard or who has asked a question. Block a node to ignore it. If anything is allowed, only allowed nodes are answered.">Nodes</SectionTitle>
+        <SectionTitle hint="Everyone heard or who has asked. If any node is allowed, only allowed nodes are answered.">Nodes</SectionTitle>
         <Tabs label="Which nodes" active={tab} onChange={(id) => { setTab(id); rememberTab("limits", id); }}
           tabs={TABS.map((t) => ({ ...t, badge: <Badge>{counts[t.id]}</Badge> }))} />
         <div className="mb-3 flex flex-wrap items-end gap-3">

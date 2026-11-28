@@ -21,7 +21,7 @@ export function LiveFeed() {
   return (
     <>
       <PageHeader title="Live Feed"
-        subtitle="Every question the node receives and how it answered. Click a row to see what was retrieved and the exact prompt, which is the first place to look when an answer is wrong."
+        subtitle="Questions received and how each was answered. Open one to see its sources and prompt."
         actions={<><Button icon="refresh" onClick={reload}>Refresh</Button><ClearHistory onCleared={reload} /></>} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="sr-only" htmlFor="feed-filter">Filter conversations</label>

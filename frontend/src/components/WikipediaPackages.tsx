@@ -43,7 +43,7 @@ export function WikipediaPackages({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <Card>
-      <SectionTitle hint="Pick one. LoRaPedia downloads it, adds it to the library, and builds the search index for you. The newest version is looked up when you press Install.">
+      <SectionTitle hint="Pick one. It downloads, joins the library and is indexed for you.">
         Wikipedia
       </SectionTitle>
       <ul className="grid gap-3 xl:grid-cols-2">
@@ -53,7 +53,7 @@ export function WikipediaPackages({ onChanged }: { onChanged?: () => void }) {
           const others = installed.filter((o) => o.id !== p.id);
           const pct = Math.round(p.progress * 100);
           return (
-            <li key={p.id} className={`rounded-xl border p-4 ${p.recommended && p.state === "available" ? "border-amber/60" : "border-line"} bg-bg`}>
+            <li key={p.id} className={`rounded-md border p-4 ${p.recommended && p.state === "available" ? "border-amber/60" : "border-line"} bg-bg`}>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-lg font-semibold">{p.name}</h3>
                 {p.recommended && <Badge tone="amber">Recommended</Badge>}

@@ -5,6 +5,34 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.6.0-beta.2] - 2026-11-28
+
+A test version for the beta channel: **a visual pass, so the interface looks less like a template.** The colours, the dark and paper themes, the amber
+accent, the serif headings and the topographic background are unchanged; what changed is the shapes and the amount of explaining. Nothing
+about how LoRaPedia works changed.
+
+### Changed
+- **Sections are no longer identical boxes.** A page is a sheet with ruled sections and plain headings; boxes are kept for things that are objects
+  (a selected node, a result, a warning). Corners are squarer everywhere.
+- **One readout strip instead of rows of tiles** on the Dashboard, Nodes, Knowledge and Link quality: label above, figure in mono, thin rules between.
+- **The Live Feed and the Dashboard's Recent list are a log, not a chat.** One entry per question: time, sender, size, delivery, the question, and the
+  answer with an amber rule beside it. No bubbles, no typing animation, no per-row pills (the sources are plain text; "demo data", "mesh data" and
+  "from the model's memory" are plain notes). About twice as many fit on a screen.
+- **The sidebar** marks the current page with an amber rule instead of a filled pill; group names are plain text.
+- **Much less explaining.** Page subtitles are one short line (Settings has none), section hints say only what the title does not, and the
+  "Blocking, allowing and daily limits" card on the Radio page (it only pointed at the Limits page) is gone. The "Good morning." greeting is gone: the page is called Dashboard.
+- **Amber now means something.** Only actions that transmit, install or change the library or radio are amber; Ask, Run, Search, Open, Back up and Download are plain buttons, and a disabled amber button now looks disabled.
+- Badges are small label-style tags. Empty states are one plain line with what to do, not a centred dashed box. The Model list and the Dashboard's setup reminder are flatter.
+- One word for the same thing: the index holds **passages** (the Knowledge page said "chunks").
+
+### Fixed
+- Several figures used a font class that was never defined (Nodes, Link quality, Telemetry, Map, Traceroute) and so silently came out in the body font.
+- A stray scrollbar showed on the right of every tab strip.
+- A new page opened scrolled to wherever the last one was; it now opens at the top.
+- "Go to…" (Ctrl+K): typing "tr" listed Dashboard before Traceroute; a page whose name starts with what you typed now comes first.
+- The embedding model `nomic-embed-text` was offered in the language-model list; installed models were labelled "download"; the Trends legend said "Darker means more packets" though busier hours are brighter in the dark theme.
+- Settings → Updates: "Install them automatically" showed as ticked on installs where it cannot apply; it is now greyed out.
+
 ## [0.6.0-beta.1] - 2026-11-28
 
 A test version for the beta channel.

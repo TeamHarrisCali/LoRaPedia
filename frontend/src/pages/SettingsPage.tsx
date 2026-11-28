@@ -17,7 +17,7 @@ import { useToast } from "../lib/toast";
 import { usePoll } from "../lib/usePoll";
 
 const TABS = [{ id: "general", label: "General" }, { id: "mesh", label: "Mesh and radio" }, { id: "updates", label: "Updates and backups" }, { id: "data", label: "Data" }];
-const linkButton = "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted";
+const linkButton = "inline-flex items-center justify-center gap-2 rounded-md border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted";
 
 export function SettingsPage() {
   const toast = useToast();
@@ -45,12 +45,12 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Everything here can be changed without restarting." />
+      <PageHeader title="Settings" />
       <Tabs label="Settings sections" tabs={TABS} active={tab} onChange={(id) => { setTab(id); rememberTab("settings", id); }} />
 
       <TabPanel id="general" active={tab}>
       <Card className="mb-5">
-        <SectionTitle hint="Stops one person from monopolising the radio.">Rate limits</SectionTitle>
+        <SectionTitle>Rate limits</SectionTitle>
         <div className="grid gap-x-6 sm:grid-cols-3">
           <Field label="Questions allowed" htmlFor="rl-n" help="Per node, per time window. 0 turns limiting off."><input id="rl-n" type="number" min={0} className="field" value={draft.rate_limit_queries} onChange={(e) => set({ rate_limit_queries: Number(e.target.value) })} /></Field>
           <Field label="Time window (seconds)" htmlFor="rl-w" help="1 question per 60 seconds by default."><input id="rl-w" type="number" min={1} className="field" value={draft.rate_limit_window_s} onChange={(e) => set({ rate_limit_window_s: Number(e.target.value) })} /></Field>
@@ -108,7 +108,7 @@ export function SettingsPage() {
 
       <TabPanel id="data" active={tab}>
       <Card className="mb-5">
-        <SectionTitle hint="Where LoRaPedia keeps its databases and Wikipedia files.">Data</SectionTitle>
+        <SectionTitle>Data</SectionTitle>
         <dl className="mb-3 grid gap-1 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted">Data directory</dt><dd className="break-all font-mono">{info.data?.data_dir ?? "…"}</dd>
           <dt className="text-muted">Free disk space</dt><dd>{info.data ? `${info.data.disk_free_gb} GB` : "…"}</dd>
@@ -122,7 +122,7 @@ export function SettingsPage() {
       </Card>
 
       <Card className="mb-5">
-        <SectionTitle hint="Fills the Live Feed and Dashboard with sample conversations so you can see how they look.">Demo data</SectionTitle>
+        <SectionTitle hint="Fills the Live Feed and Dashboard with sample conversations.">Demo data</SectionTitle>
         <Button onClick={seed}>Load demo conversations</Button>
       </Card>
       </TabPanel>

@@ -58,6 +58,9 @@ h1, h2, h3 { font-family: var(--font-serif); letter-spacing: -0.01em; }
 
 :focus-visible { outline: 2px solid var(--amber-text); outline-offset: 2px; border-radius: 4px; }
 
+/* The first section under a tab strip or a page header needs no rule of its own: the strip already draws one. */
+[role="tabpanel"] > .section-rule:first-child { border-top: 0; padding-top: 0; }
+
 /* Street-map pictures (Map page, when turned on). */
 .map-tile { filter: var(--tile-filter); }
 
@@ -74,7 +77,7 @@ h1, h2, h3 { font-family: var(--font-serif); letter-spacing: -0.01em; }
 }
 
 /* Form controls share one look. */
-.field { background: var(--bg); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 0.5rem 0.75rem; width: 100%; }
+.field { background: var(--bg); border: 1px solid var(--line); color: var(--ink); border-radius: 6px; padding: 0.4rem 0.65rem; width: 100%; }
 .field:disabled { opacity: 0.55; }
 input[type="range"] { accent-color: var(--amber); width: 100%; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--amber); }

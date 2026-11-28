@@ -20,7 +20,7 @@ export function ClearHistory({ onCleared }: { onCleared?: () => void }) {
   return (
     <>
       <button ref={opener} type="button" onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm transition hover:border-muted"><Icon name="trash" size={16} />Clear…</button>
+        className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-raised px-3.5 py-2 text-sm transition hover:border-muted"><Icon name="trash" size={16} />Clear…</button>
       {open && <ClearDialog onClose={() => { setOpen(false); opener.current?.focus(); }} onCleared={onCleared} />}
     </>
   );
@@ -61,14 +61,14 @@ function ClearDialog({ onClose, onCleared }: { onClose: () => void; onCleared?: 
   const noun = (n: number) => `${n.toLocaleString()} question${n === 1 ? "" : "s"}`;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[10vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-xl border border-line bg-surface p-5 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-md border border-line bg-surface p-5 shadow-2xl">
         <h2 id={titleId} className="text-xl font-semibold">Clear questions</h2>
         <p className="mt-1 text-sm text-muted">Delete the questions and answers logged in:</p>
         <fieldset className="mt-3">
           <legend className="sr-only">Time range</legend>
           <div className="space-y-1">
             {RANGES.map((r, i) => (
-              <label key={r.id} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${range === r.id ? "border-amber bg-raised" : "border-line hover:border-muted"}`}>
+              <label key={r.id} className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm ${range === r.id ? "border-amber bg-raised" : "border-line hover:border-muted"}`}>
                 <input ref={i === 1 ? first : undefined} type="radio" name="clear-range" checked={range === r.id} onChange={() => setRange(r.id)} />{r.label}
               </label>
             ))}

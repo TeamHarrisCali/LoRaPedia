@@ -18,7 +18,7 @@ export function MapTilesCard({ draft, set }: { draft: Settings; set: (p: Partial
   const i = info.data;
   return (
     <Card className="mb-5">
-      <SectionTitle hint="The Map page draws a plain grid, which works without the internet. A street map shows roads, towns and terrain behind the nodes.">Street map</SectionTitle>
+      <SectionTitle hint="Roads and towns behind the nodes. Off, the Map is a plain grid that needs no internet.">Street map</SectionTitle>
       <Toggle checked={draft.map_tiles} onChange={(v) => set({ map_tiles: v })} label="Show a street map (OpenStreetMap) on the Map page" help={MAP_TILES_NOTE} />
       <p className="mb-3 text-sm text-muted">Map data © <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>. Pictures are fetched only for what you are looking at, never in bulk, and kept for a month.</p>
       <div className="flex flex-wrap items-center gap-3 text-sm">

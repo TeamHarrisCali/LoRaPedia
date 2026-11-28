@@ -14,7 +14,7 @@ export function MeshDataCard({ draft, set }: { draft: Settings; set: (p: Partial
   const d = data.data;
   return (
     <Card className="mb-5">
-      <SectionTitle hint="The radio hears other nodes' names, positions and sensor readings. LoRaPedia can keep them to build the Nodes page. They stay on this computer, and the content of messages is never kept.">Mesh data</SectionTitle>
+      <SectionTitle hint="Names, positions and sensor readings heard from other nodes, kept on this computer. Message content is never kept.">Mesh data</SectionTitle>
       <Toggle checked={draft.mesh_record} onChange={(v) => set({ mesh_record: v })} label="Remember the nodes the radio hears"
         help="Names, hardware, last position, battery and sensor readings, signal strength and hop counts. Turn this off to stop recording; what is already kept stays until it expires or you delete the file." />
       <div className="max-w-xs">

@@ -51,7 +51,7 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
 
   return (
     <Card className="mb-5">
-      <SectionTitle hint="LoRaPedia and its Wikipedia can keep themselves current. These checks are the only things it does online without being asked; turn them off to stay fully offline.">Updates</SectionTitle>
+      <SectionTitle hint="These checks are the only thing LoRaPedia does online unasked. Turn them off to stay fully offline.">Updates</SectionTitle>
 
       <h3 className="mb-1 text-base font-semibold">LoRaPedia {a ? <span className="font-mono text-sm font-normal text-muted">{a.version}</span> : null}</h3>
       {a && (
@@ -59,16 +59,16 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
           {a.update_available && a.latest ? (
             <p><Badge tone="amber">Update available</Badge> {a.latest.beta && <Badge tone="teal">Beta</Badge>} <span className="ml-1">Version <b>{a.latest.tag.slice(1)}</b> is out. <a className="underline" href={a.latest.url} target="_blank" rel="noopener noreferrer">Release notes</a></span></p>
           ) : <p className="text-muted">{a.latest ? "You are up to date." : "No release found yet."} {a.checked ? `Checked ${timeAgo(a.checked)}.` : "Not checked yet."}</p>}
-          {a.latest?.notes && a.update_available && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-bg p-3 font-mono text-xs">{a.latest.notes}</pre>}
+          {a.latest?.notes && a.update_available && <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-xs">{a.latest.notes}</pre>}
           {a.last_error && <p className="mt-1 text-danger" role="alert">{a.last_error}</p>}
           {a.updater && a.updater.state !== "idle" && (
-            <p className="mt-2 rounded-lg border border-line bg-bg p-3">
+            <p className="mt-2 rounded-md border border-line bg-bg p-3">
               <Badge tone={a.updater.state === "done" ? "teal" : a.updater.state === "failed" || a.updater.state === "rolled_back" ? "danger" : "amber"}>{a.updater.state.replace("_", " ")}</Badge>{" "}{a.updater.message}
             </p>
           )}
           {lostWhileApplying && <p className="mt-2 text-amber-text">Restarting into the new version… this page reconnects by itself.</p>}
           {a.updater_outdated && (
-            <div role="alert" className="mt-2 rounded-lg border border-amber p-3">
+            <div role="alert" className="mt-2 rounded-md border border-amber p-3">
               <p>The updater container is older than this version and cannot {a.last_update?.downgrade ? "return a beta to stable" : "install beta releases"} (it only knows how to move forward to stable ones), so nothing was changed. Update it first, in the project folder:</p>
               <pre className="mt-2 overflow-auto font-mono text-xs">docker compose pull updater{"\n"}docker compose up -d updater</pre>
               <p className="mt-2">Then press Update now again.</p>
@@ -79,7 +79,7 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
         </div>
       )}
       {a?.on_beta && (
-        <div className="mb-3 rounded-lg border border-line bg-bg p-3 text-sm" role="region" aria-label="Return to stable">
+        <div className="mb-3 rounded-md border border-line bg-bg p-3 text-sm" role="region" aria-label="Return to stable">
           <p><Badge tone="teal">Beta</Badge> <span className="ml-1">You are running a test version (<span className="font-mono">{a.version}</span>).</span></p>
           {a.can_leave_beta ? (
             confirmLeave ? (
@@ -96,7 +96,7 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
         </div>
       )}
       {a && !a.can_apply && a.reason && (
-        <div className="mb-3 rounded-lg border border-line bg-bg p-3 text-sm">
+        <div className="mb-3 rounded-md border border-line bg-bg p-3 text-sm">
           <p>{a.reason}</p>
           {a.install.steps.length > 0 && <pre className="mt-2 overflow-auto font-mono text-xs">{a.install.steps.join("\n")}</pre>}
         </div>
@@ -118,7 +118,7 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
       {a && a.channel !== draft.update_channel && <p role="status" className="mb-3 text-sm text-amber-text">Save, then press Check now to look on the {draft.update_channel} channel.</p>}
       <Toggle checked={draft.update_check} onChange={(v) => set({ update_check: v })} label="Look for new LoRaPedia releases"
         help="About once a day it asks github.com for this project's latest release. Nothing else is sent, no telemetry." />
-      <Toggle checked={draft.auto_update} onChange={(v) => set({ auto_update: v })} label="Install them automatically"
+      <Toggle checked={draft.auto_update} onChange={(v) => set({ auto_update: v })} disabled={!!a && !a.can_apply && a.install.kind !== "docker"} label="Install them automatically"
         help={`Only in a Docker install with the updater container. It waits until the node has been quiet for a few minutes, verifies the release's signature, and rolls back if the new version does not start. ${a && !a.can_apply && a.install.kind !== "docker" ? "This installation cannot update itself, so this has no effect here." : ""}`} />
 
       <hr className="my-5 border-line" />
@@ -128,7 +128,7 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
           {wiki.data.available.length === 0
             ? <p className="text-muted">{wiki.data.checked ? `Your Wikipedia is current. Checked ${timeAgo(wiki.data.checked)}.` : "Not checked yet."}</p>
             : <ul className="space-y-2">{wiki.data.available.map((u) => (
-              <li key={u.package} className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-bg p-3">
+              <li key={u.package} className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-bg p-3">
                 <Badge tone="amber">New edition</Badge><span><b>{u.name}</b> {u.installed} → {u.latest}</span>
                 <span className="text-xs text-muted">≈ {(u.size_mb / 1000).toFixed(1)} GB download, {(u.needs_mb / 1000).toFixed(1)} GB free needed</span>
                 <Button className="ml-auto" icon="download" busy={busy === `w-${u.package}`} onClick={() => void run(`w-${u.package}`, () => api.post(`/api/kb/packages/${u.package}/update`), "Update started. The old edition is removed once the new one is ready.")}>Update now</Button>

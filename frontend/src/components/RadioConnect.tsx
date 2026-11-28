@@ -58,7 +58,7 @@ export function RadioConnect({ status, onChanged }: { status: RadioStatus | null
   const connected = status?.connected;
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line bg-bg p-3" role="status">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-bg p-3" role="status">
         <Dot tone={connected ? "teal" : status?.error ? "danger" : "amber"} label={connected ? "Connected" : "Not connected"} />
         {connected ? (
           <span className="text-sm"><b>{status?.device.short_name ?? status?.node_id}</b> <span className="font-mono text-xs text-muted">{status?.node_id} via {status?.address}</span></span>

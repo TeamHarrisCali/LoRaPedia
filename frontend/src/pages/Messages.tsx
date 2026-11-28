@@ -65,10 +65,10 @@ function Conversation({ id }: { id: string }) {
         <Link className="font-mono text-xs text-muted underline" to={`/nodes/${encodeURIComponent(id)}`}>{id}</Link>
       </div>
       {t?.radio !== undefined && t.radio !== "meshtastic" && (
-        <p role="status" className="mb-3 rounded-lg border border-line bg-bg p-3 text-sm">No radio is connected. A message you write here is kept below, marked <b>not sent</b>: <b>nothing is transmitted</b>.</p>
+        <p role="status" className="mb-3 rounded-md border border-line bg-bg p-3 text-sm">No radio is connected. A message you write here is kept below, marked <b>not sent</b>: <b>nothing is transmitted</b>.</p>
       )}
       {t?.chatting && (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber/50 bg-amber/10 p-3 text-sm" role="status">
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-amber/50 bg-amber/10 p-3 text-sm" role="status">
           <span>Chat open: what this node sends back (unless it starts with <span className="font-mono">?</span>) comes here and the AI does not answer it, until {t.chat_until ? clockTime(t.chat_until) : "later"}.</span>
           <Button variant="ghost" onClick={() => void endChat()}>End chat</Button>
         </div>
@@ -77,7 +77,7 @@ function Conversation({ id }: { id: string }) {
         {t && t.messages.length === 0 && <li className="text-sm text-muted">Nothing yet. Write the first message below.</li>}
         {t?.messages.map((m) => (
           <li key={m.id} className={`flex flex-col ${m.direction === "out" ? "items-end" : "items-start"}`}>
-            <div className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2 font-mono text-[13px] leading-relaxed ${m.direction === "out" ? "border-amber/60 bg-amber/10" : "border-line bg-raised"}`}>
+            <div className={`max-w-[92%] whitespace-pre-wrap break-words rounded-md border px-3.5 py-2 font-mono text-[13px] leading-relaxed ${m.direction === "out" ? "border-amber/60 bg-amber/10" : "border-line bg-raised"}`}>
               <span className="sr-only">{m.direction === "out" ? "You" : t.name}: </span>{m.text}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -114,7 +114,7 @@ function PublicPostCard() {
 
   return (
     <Card className="mt-5">
-      <SectionTitle hint="Something you type yourself, heard by everyone on a channel. LoRaPedia's AI never posts publicly and never sees what you write here.">Post to a public channel</SectionTitle>
+      <SectionTitle hint="Heard by everyone on a channel. The AI never posts publicly and never sees this.">Post to a public channel</SectionTitle>
       {!p ? <p className="text-sm text-muted">…</p> : !p.enabled ? (
         <p className="text-sm">Posting to a public channel is turned off. <Link className="underline" to="/settings">Turn it on in Settings</Link> if you want it.</p>
       ) : !p.connected ? (
@@ -131,7 +131,7 @@ function PublicPostCard() {
             onChange={(e) => { setText(e.target.value); setConfirm(false); }} />
           <div className="mt-2 flex flex-wrap items-center gap-3">
             {confirm ? (
-              <div className="w-full rounded-lg border border-line bg-bg p-3 text-sm" role="alertdialog" aria-label="Confirm public post">
+              <div className="w-full rounded-md border border-line bg-bg p-3 text-sm" role="alertdialog" aria-label="Confirm public post">
                 <p>Post this to <b>{name}</b>? Everyone on that channel in range will see it, and every node that hears it passes it on. It cannot be taken back. You can post once a minute.</p>
                 <p className="mt-2 whitespace-pre-wrap break-words rounded border border-line p-2 font-mono text-[13px]">{text}</p>
                 <div className="mt-2 flex gap-2"><Button variant="primary" busy={busy} onClick={() => void post()}>Post to {name}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></div>
@@ -175,7 +175,7 @@ export function Messages() {
 
   return (
     <>
-      <PageHeader title="Messages" subtitle="Write to a node yourself. These are your own messages: they go to one node as a direct message, and the AI has no part in them." />
+      <PageHeader title="Messages" subtitle="Write to a node yourself. Sent as a direct message; the AI is not involved." />
       <div className="grid gap-5 lg:grid-cols-[18rem_1fr]">
         <div className="min-w-0">
           <Card>
@@ -184,7 +184,7 @@ export function Messages() {
               <NodePicker id="msg-node" label="Node to write to" allowId value={target} onChange={setTarget}
                 nodes={list.map((n) => ({ id: n.id, label: n.display, detail: n.id }))} />
             </Field>
-            <Button variant="primary" disabled={!ok} onClick={() => nav(`/messages/${encodeURIComponent(target)}`)}>Open</Button>
+            <Button disabled={!ok} onClick={() => nav(`/messages/${encodeURIComponent(target)}`)}>Open</Button>
           </Card>
           <Card className="mt-5">
             <SectionTitle>Conversations</SectionTitle>
@@ -197,7 +197,7 @@ export function Messages() {
               {paged.slice.map((t) => (
                 <li key={t.node_id}>
                   <Link to={`/messages/${encodeURIComponent(t.node_id)}`} aria-current={t.node_id === id ? "page" : undefined}
-                    className={`block rounded-lg border px-3 py-2 text-sm ${t.node_id === id ? "border-amber/60 bg-amber/10" : "border-line hover:border-muted"}`}>
+                    className={`block rounded-md border px-3 py-2 text-sm ${t.node_id === id ? "border-amber/60 bg-amber/10" : "border-line hover:border-muted"}`}>
                     <span className="flex items-center justify-between gap-2"><span className="truncate font-medium">{t.name}</span>{t.chatting && <Badge tone="amber">chat open</Badge>}</span>
                     <span className="block truncate text-xs text-muted">{t.direction === "out" ? "You: " : ""}{t.text}</span>
                     <span className="block text-xs text-muted">{timeAgo(t.ts)}</span>

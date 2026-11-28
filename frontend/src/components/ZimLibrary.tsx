@@ -41,11 +41,11 @@ export function ZimLibrary({ onChanged }: { onChanged?: () => void }) {
       ) : (
         <ul className="space-y-2">
           {lib.data?.map((z) => (
-            <li key={z.name} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-bg p-3">
+            <li key={z.name} className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-bg p-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{z.title || z.name}</p>
                 <p className="truncate font-mono text-xs text-muted">{z.name} · about {z.articles.toLocaleString()} articles in file</p>
-                <p className="text-xs text-muted">{z.indexed_articles > 0 ? `${z.indexed_articles.toLocaleString()} indexed (${z.indexed_chunks.toLocaleString()} chunks), last ${timeAgo(z.last_indexed)}` : "Not indexed yet"}</p>
+                <p className="text-xs text-muted">{z.indexed_articles > 0 ? `${z.indexed_articles.toLocaleString()} indexed (${z.indexed_chunks.toLocaleString()} passages), last ${timeAgo(z.last_indexed)}` : "Not indexed yet"}</p>
                 {z.error && <p className="text-xs text-danger" role="alert">{z.error}</p>}
               </div>
               <Badge tone={STATUS_TONE[z.status] ?? "muted"}>{z.status}</Badge>
@@ -87,7 +87,7 @@ export function ZimLibrary({ onChanged }: { onChanged?: () => void }) {
         <ul className="mt-4 space-y-2">
           {catalog.length === 0 && <li className="text-sm text-muted">The catalog came back empty. Paste a link instead.</li>}
           {catalog.map((c) => (
-            <li key={c.url} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-bg p-3">
+            <li key={c.url} className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-bg p-3">
               <div className="min-w-0 flex-1"><p className="font-mono text-sm font-semibold">{c.variant.replace("_", " ")} <span className="text-xs font-normal text-muted">{c.date}</span></p><p className="text-sm text-muted">{c.description}</p></div>
               <span className="font-mono text-sm">{c.size}B</span>
               <Button icon="download" onClick={() => void download(c.url)}>Download</Button>
@@ -100,7 +100,7 @@ export function ZimLibrary({ onChanged }: { onChanged?: () => void }) {
         <div className="mt-5"><h3 className="mb-2 text-base font-semibold">Downloads</h3>
           <ul className="space-y-2">
             {dls.data.map((d) => (
-              <li key={d.id} className="rounded-lg border border-line bg-bg p-3">
+              <li key={d.id} className="rounded-md border border-line bg-bg p-3">
                 <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm">{d.filename}</span><Badge tone={d.state === "done" ? "teal" : d.state === "error" ? "danger" : "amber"}>{d.state}</Badge>
                   <span className="ml-auto flex gap-1">
                     {d.state === "running" && <Button variant="ghost" icon="pause" onClick={() => void act(d.id, "pause")}>Pause</Button>}

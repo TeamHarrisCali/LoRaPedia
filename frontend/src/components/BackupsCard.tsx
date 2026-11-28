@@ -14,7 +14,7 @@ const KIND: Record<BackupItem["kind"], { label: string; tone: "muted" | "teal" |
   uploaded: { label: "Uploaded", tone: "teal" },
 };
 
-const linkButton = "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted";
+const linkButton = "inline-flex items-center justify-center gap-2 rounded-md border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted";
 
 /** Settings -> Backups: copies of the settings and question log, made, downloaded, uploaded and restored from here. */
 export function BackupsCard({ draft, set }: { draft: Settings; set: (p: Partial<Settings>) => void }) {
@@ -46,7 +46,7 @@ export function BackupsCard({ draft, set }: { draft: Settings; set: (p: Partial<
 
   return (
     <Card className="mb-5">
-      <SectionTitle hint="A backup holds your settings and the question log. It does not hold Wikipedia or its search index (those are large and can be downloaded and rebuilt).">Backups</SectionTitle>
+      <SectionTitle hint="Settings and the question log. Not Wikipedia or its index (large: download and rebuild).">Backups</SectionTitle>
 
       <Toggle checked={draft.auto_backup} onChange={(v) => set({ auto_backup: v })} label="Back up once a day"
         help="Taken while LoRaPedia runs, and only the newest few are kept. A backup is also taken before every update and before every restore." />
@@ -57,7 +57,7 @@ export function BackupsCard({ draft, set }: { draft: Settings; set: (p: Partial<
       )}
 
       <div className="mb-3 mt-2 flex flex-wrap gap-2">
-        <Button variant="primary" icon="download" busy={busy === "make"} onClick={() => void backUp()}>Back up now</Button>
+        <Button icon="download" busy={busy === "make"} onClick={() => void backUp()}>Back up now</Button>
         <Button icon="upload" busy={busy === "upload"} onClick={() => fileInput.current?.click()}>Add a backup file…</Button>
         <input ref={fileInput} type="file" accept=".db,application/vnd.sqlite3,application/octet-stream" className="sr-only" aria-label="Backup file to add" onChange={onFile} />
       </div>
@@ -65,7 +65,7 @@ export function BackupsCard({ draft, set }: { draft: Settings; set: (p: Partial<
       {status.error && <p role="alert" className="text-sm text-danger">{errorText(status.error)}</p>}
       {status.data && items.length === 0 && <EmptyState title="No backups yet">Press "Back up now", or leave the daily backup on.</EmptyState>}
       {items.length > 0 && (
-        <ul className="divide-y divide-line rounded-lg border border-line" aria-label="Backups">
+        <ul className="divide-y divide-line rounded-md border border-line" aria-label="Backups">
           {items.map((b) => (
             <li key={b.name} className="p-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -79,7 +79,7 @@ export function BackupsCard({ draft, set }: { draft: Settings; set: (p: Partial<
                 </span>
               </div>
               {confirm?.name === b.name && (
-                <div role="alertdialog" aria-label="Confirm" className="mt-3 rounded-lg border border-line bg-bg p-3 text-sm">
+                <div role="alertdialog" aria-label="Confirm" className="mt-3 rounded-md border border-line bg-bg p-3 text-sm">
                   {confirm.action === "restore" ? (
                     <>
                       <p>Replace your current settings and question log with this backup? What you have now is saved first, so you can undo it.</p>

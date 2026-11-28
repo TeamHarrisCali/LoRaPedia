@@ -43,7 +43,7 @@ export function FindDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Go to a page or node" className="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Go to a page or node" className="w-full max-w-lg overflow-hidden rounded-md border border-line bg-surface shadow-2xl">
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Icon name="search" size={16} className="shrink-0 text-muted" />
           <input ref={input} role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={hits[active] ? `${listId}-${active}` : undefined} aria-autocomplete="list"
@@ -54,7 +54,7 @@ export function FindDialog({ onClose }: { onClose: () => void }) {
           {hits.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">Nothing matches “{query}”.</li>}
           {hits.map((h, i) => (
             <li key={h.key} id={`${listId}-${i}`} role="option" aria-selected={i === active} onMouseMove={() => setActive(i)} onClick={() => go(h)}
-              className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${i === active ? "bg-raised" : ""}`}>
+              className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 ${i === active ? "bg-raised" : ""}`}>
               <Icon name={h.icon} size={17} className={i === active ? "text-amber-text" : "text-muted"} />
               <span className="min-w-0"><span className="block truncate text-sm font-medium">{h.label}</span><span className="block truncate text-xs text-muted">{h.detail}</span></span>
             </li>

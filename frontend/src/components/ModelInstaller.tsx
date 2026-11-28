@@ -28,10 +28,10 @@ export function ModelInstaller({ kind, current, onChoose }: { kind: "llm" | "emb
     const j = job(tag);
     const running = j?.state === "running";
     return (
-      <li key={tag} className="rounded-lg border border-line bg-bg p-3">
+      <li key={tag} className="border-b border-line py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm font-semibold">{tag}</span>
-          {size != null && <span className="text-xs text-muted">{size < 1 ? `${Math.round(size * 1000)} MB` : `${size} GB`} download</span>}
+          {size != null && <span className="text-xs text-muted">{size < 1 ? `${Math.round(size * 1000)} MB` : `${size} GB`}{isInstalled(tag) ? "" : " download"}</span>}
           {extra}
           <span className="ml-auto flex items-center gap-2">
             {isInstalled(tag) && <Badge tone="teal">Installed</Badge>}
@@ -44,7 +44,7 @@ export function ModelInstaller({ kind, current, onChoose }: { kind: "llm" | "emb
                 : <Button icon="download" busy={running} onClick={() => void pull(tag)}>Install</Button>}
           </span>
         </div>
-        {blurb && <p className="mt-1 text-sm text-muted">{blurb}</p>}
+        {blurb && <p className="mt-0.5 text-xs text-muted">{blurb}</p>}
         {running && (
           <div className="mt-2">
             <Progress value={j!.completed} max={j!.total || 1} label={`Downloading ${tag}`} />
@@ -59,7 +59,7 @@ export function ModelInstaller({ kind, current, onChoose }: { kind: "llm" | "emb
   return (
     <div>
       {models.data?.error && (
-        <p className="mb-3 rounded-lg border border-danger/60 p-3 text-sm" role="alert">
+        <p className="mb-3 rounded-md border border-danger/60 p-3 text-sm" role="alert">
           {models.data.error} Install Ollama on this machine (it is a one-time download from ollama.com), start it, then press Retry.
           <Button className="ml-3" icon="refresh" onClick={() => void models.reload()}>Retry</Button>
         </p>
@@ -68,7 +68,7 @@ export function ModelInstaller({ kind, current, onChoose }: { kind: "llm" | "emb
       <ul className="space-y-2">
         {list?.map((m) => row(m.tag, m.size_gb, m.blurb, <>{m.recommended && <Badge tone="amber">Recommended</Badge>}{m.fits === false && <Badge tone="danger">May be too big</Badge>}</>))}
         {/* Anything already installed that is not a suggestion (e.g. a custom fine-tune) can still be chosen. */}
-        {kind === "llm" && (models.data?.installed ?? []).filter((m) => !list?.some((s) => s.tag === m.name)).map((m) => row(m.name, m.size_gb, m.params ? `${m.params} parameters` : ""))}
+        {kind === "llm" && (models.data?.installed ?? []).filter((m) => !list?.some((s) => s.tag === m.name) && !/embed/i.test(m.name)).map((m) => row(m.name, m.size_gb, m.params ? `${m.params} parameters` : ""))}
       </ul>
       <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (custom.trim()) { void pull(custom.trim()); setCustom(""); } }}>
         <label className="sr-only" htmlFor={`custom-${kind}`}>Other model name</label>

@@ -49,7 +49,7 @@ export function MapPage() {
 
   return (
     <>
-      <PageHeader title="Map" subtitle="Every node with a known position. The plain grid works without the internet; turn on the street map to see roads and towns behind the nodes." />
+      <PageHeader title="Map" subtitle="Every node with a known position." />
       {data.error && !data.data && <p role="alert" className="mb-4 text-danger">{errorText(data.error)}</p>}
       {data.data && all.length === 0 ? (
         <Card><EmptyState title="Nothing to show yet">Nodes appear here once the radio has heard them and they share a position. Add a made-up mesh on the Nodes page to see how this works.</EmptyState></Card>
@@ -86,7 +86,7 @@ export function MapPage() {
           {sel && (
             <Card className="mt-3" as="div">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-lg">{sel.display}</h2>
+                <h2 className="font-serif text-lg">{sel.display}</h2>
                 {sel.us && <Badge tone="teal">this radio</Badge>}
                 <Badge tone={sel.live ? "teal" : "muted"}>{sel.live ? "in the radio's list" : "remembered"}</Badge>
                 <Link className="ml-auto text-sm underline" to={`/nodes/${encodeURIComponent(sel.id)}`}>Open its page</Link>

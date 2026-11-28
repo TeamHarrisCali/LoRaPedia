@@ -1,9 +1,10 @@
 import { ButtonHTMLAttributes, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Icon } from "./icons";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-amber text-amber-on font-semibold hover:brightness-110",
+  primary: "bg-amber text-amber-on font-semibold hover:brightness-110 disabled:border disabled:border-line disabled:bg-raised disabled:font-normal disabled:text-muted disabled:hover:brightness-100",
   secondary: "border border-line bg-raised hover:border-muted",
   danger: "border border-danger text-danger hover:bg-danger/10",
   ghost: "text-muted hover:text-ink hover:bg-raised",
@@ -13,7 +14,7 @@ export function Button({ variant = "secondary", busy, icon, children, className 
   { variant?: Variant; busy?: boolean; icon?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button {...rest} disabled={rest.disabled || busy}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}>
+      className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${className}`}>
       {busy ? <Spinner /> : icon ? <Icon name={icon} size={16} /> : null}
       {children}
     </button>
@@ -24,16 +25,18 @@ export function Spinner() {
   return <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" role="status" aria-label="Working" />;
 }
 
-export function Card({ children, className = "", as: Tag = "section" }: { children: ReactNode; className?: string; as?: "section" | "div" | "li" }) {
-  return <Tag className={`rounded-xl border border-line bg-surface/90 p-5 ${className}`}>{children}</Tag>;
+/** A section of a page: a rule and a heading, no box. `panel` (a bordered box) is for things that are objects: a selected node, a result, a warning. */
+export function Card({ children, className = "", as: Tag = "section", variant }: { children: ReactNode; className?: string; as?: "section" | "div" | "li"; variant?: "section" | "panel" }) {
+  const panel = (variant ?? (Tag === "section" ? "section" : "panel")) === "panel";
+  return <Tag className={panel ? `rounded-md border border-line bg-surface/90 p-4 ${className}` : `section-rule border-t border-line pt-4 ${className}`}>{children}</Tag>;
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-3xl font-semibold">{title}</h1>
-        {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {subtitle && <p className="mt-0.5 max-w-2xl text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -43,13 +46,13 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function SectionTitle({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="mb-3">
-      <h2 className="text-xl font-semibold">{children}</h2>
-      {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
+      <h2 className="font-sans text-base font-semibold tracking-normal">{children}</h2>
+      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
 
-export const Help = ({ children }: { children: ReactNode }) => <p className="mt-1 text-sm text-muted">{children}</p>;
+export const Help = ({ children }: { children: ReactNode }) => <p className="mt-1 text-xs text-muted">{children}</p>;
 
 export function Field({ label, help, children, htmlFor }: { label: string; help?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
@@ -61,11 +64,11 @@ export function Field({ label, help, children, htmlFor }: { label: string; help?
   );
 }
 
-export function Toggle({ checked, onChange, label, help, id }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: ReactNode; id?: string }) {
+export function Toggle({ checked, onChange, label, help, id, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: ReactNode; id?: string; disabled?: boolean }) {
   return (
     <div className="mb-4">
-      <label className="flex cursor-pointer items-center gap-3">
-        <input id={id} type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5" />
+      <label className={`flex items-center gap-3 ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
+        <input id={id} type="checkbox" role="switch" checked={checked && !disabled} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5" />
         <span className="text-sm font-medium">{label}</span>
       </label>
       {help && <Help>{help}</Help>}
@@ -84,7 +87,7 @@ export function Progress({ value, max = 100, label, tone = "amber" }: { value: n
 
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "teal" | "amber" | "danger" }) {
   const t = { muted: "text-muted border-line", teal: "text-teal border-teal/50", amber: "text-amber-text border-amber/50", danger: "text-danger border-danger/50" }[tone];
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${t}`}>{children}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 py-px font-mono text-[11px] uppercase tracking-wide ${t}`}>{children}</span>;
 }
 
 /** Status dot. Colour is never the only signal: the label is always available to screen readers. */
@@ -99,11 +102,31 @@ export function Check({ done, size = 18 }: { done: boolean; size?: number }) {
     : <span className="inline-block rounded-full border border-line" style={{ width: size, height: size }} aria-hidden="true" />;
 }
 
+/** Nothing to show yet: one plain line, and what to do about it. */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-line p-8 text-center">
-      <p className="font-serif text-lg">{title}</p>
-      {children && <div className="mt-2 text-sm text-muted">{children}</div>}
+    <div className="py-3 text-sm">
+      <p className="font-medium">{title}</p>
+      {children && <div className="mt-1 max-w-prose text-muted">{children}</div>}
     </div>
+  );
+}
+
+/** A row of labelled figures, like the readout on a piece of test equipment: label above, value in mono, thin rules between. */
+export function Readout({ items }: { items: { label: string; value: ReactNode; note?: ReactNode; to?: string }[] }) {
+  return (
+    <dl className="mb-6 flex flex-wrap border-y border-line">
+      {items.map((i) => {
+        const body = (
+          <>
+            <dt className="text-xs text-muted">{i.label}</dt>
+            <dd className="mt-0.5 truncate font-mono text-base tabular-nums">{i.value}</dd>
+            {i.note && <dd className="truncate text-xs text-muted">{i.note}</dd>}
+          </>
+        );
+        const cell = "min-w-[8.5rem] flex-1 border-r border-line px-3 py-2 last:border-r-0";
+        return i.to ? <Link key={i.label} to={i.to} className={`${cell} block hover:bg-raised`}>{body}</Link> : <div key={i.label} className={cell}>{body}</div>;
+      })}
+    </dl>
   );
 }

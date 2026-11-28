@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="fixed bottom-4 right-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2" role="region" aria-label="Notifications">
         {toasts.map((t) => (
           <div key={t.id} role={t.kind === "error" ? "alert" : "status"}
-               className={`toast-in rounded-lg border-l-4 ${tone[t.kind]} border border-line bg-raised p-3 shadow-lg`}>
+               className={`toast-in rounded-md border-l-4 ${tone[t.kind]} border border-line bg-raised p-3 shadow-lg`}>
             <div className="flex items-start gap-3">
               <p className="flex-1 text-sm">{t.text}</p>
               <button onClick={() => dismiss(t.id)} aria-label="Dismiss notification" className="text-muted hover:text-ink">✕</button>

@@ -17,7 +17,7 @@ export function MeshAiCard({ draft, set }: { draft: Settings; set: (p: Partial<S
   };
   return (
     <Card className="mb-5">
-      <SectionTitle hint="What LoRaPedia can say about the mesh around it, and how it handles follow-up questions. Neither sends anything on its own: it only ever replies to the direct message it was asked in.">Mesh AI</SectionTitle>
+      <SectionTitle hint="What it can say about the mesh and how it handles follow-ups. It only ever replies to the direct message it was asked in.">Mesh AI</SectionTitle>
       <Toggle checked={draft.mesh_questions} onChange={(v) => set({ mesh_questions: v })} label="Answer questions about the mesh"
         help="“How many nodes are around?”, “nearest router”, “which node has the lowest battery?”, “temperature outside”, “tell me about node …”, “what time is it?”. Answered from what the radio has heard, by fixed lookups: no language model is involved, so a node name can never act as an instruction, and what is not known is said so. Replies use a node's own name, never the label or note you gave it. Turn this off to send every question to Wikipedia." />
       <div className="max-w-xs">

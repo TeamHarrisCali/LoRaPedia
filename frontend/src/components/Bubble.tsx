@@ -21,7 +21,7 @@ export function Bubble({ side, children, label }: { side: "in" | "out"; children
   const tone = side === "out" ? "border-amber/60 bg-amber/10" : "border-line bg-raised";
   return (
     <div className={`flex ${side === "out" ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[92%] whitespace-pre-wrap break-words rounded-2xl border px-3.5 py-2 font-mono text-[13px] leading-relaxed ${tone}`}>
+      <div className={`max-w-[92%] whitespace-pre-wrap break-words rounded-md border px-3.5 py-2 font-mono text-[13px] leading-relaxed ${tone}`}>
         <span className="sr-only">{label}: </span>
         {children}
       </div>

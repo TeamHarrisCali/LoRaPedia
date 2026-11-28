@@ -22,7 +22,7 @@ export function LibraryTransfer({ onChanged }: { onChanged?: () => void }) {
   const indexing = progress.data?.state === "running" || progress.data?.state === "paused";
   return (
     <>
-      {indexing && <p role="status" className="mb-4 rounded-lg border border-amber/60 p-3 text-sm">Indexing is in progress. Exporting and importing wait until it has finished or been stopped (Indexing tab), because the index is being written.</p>}
+      {indexing && <p role="status" className="mb-4 rounded-md border border-amber/60 p-3 text-sm">Indexing is in progress. Exporting and importing wait until it has finished or been stopped (Indexing tab), because the index is being written.</p>}
       <ExportCard plan={plan.data} blocked={indexing} />
       <ImportCard plan={plan.data} blocked={indexing} onChanged={() => { void plan.reload(); onChanged?.(); }} />
     </>
@@ -46,13 +46,13 @@ function ExportCard({ plan, blocked }: { plan: ExportPlan | null; blocked: boole
 
   return (
     <Card className="mb-5">
-      <SectionTitle hint="One .tar file with the Wikipedia files you choose and, if you like, the search index already built for them, so the other computer does not have to download and index again.">Export</SectionTitle>
+      <SectionTitle hint="One .tar file with the Wikipedia files you pick and, optionally, their finished search index.">Export</SectionTitle>
       {plan && items.length === 0 ? <p className="text-sm text-muted">The library is empty. Add or download a Wikipedia file first (Library tab).</p> : (
         <>
           <ul className="mb-3 space-y-1.5">
             {items.map((i) => (
               <li key={i.name}>
-                <label className={`flex items-start gap-3 rounded-lg border border-line px-3 py-2 text-sm ${i.available ? "cursor-pointer hover:border-muted" : "opacity-60"}`}>
+                <label className={`flex items-start gap-3 rounded-md border border-line px-3 py-2 text-sm ${i.available ? "cursor-pointer hover:border-muted" : "opacity-60"}`}>
                   <input type="checkbox" className="mt-1" disabled={!i.available} checked={i.available && !unticked.has(i.name)} onChange={() => toggle(i.name)} />
                   <span className="min-w-0 flex-1">
                     <span className="font-medium">{i.title}</span> <span className="font-mono text-xs text-muted">{i.name}</span>
@@ -75,8 +75,8 @@ function ExportCard({ plan, blocked }: { plan: ExportPlan | null; blocked: boole
           {tight && <p role="alert" className="mb-3 text-sm text-danger">Building the index part needs about {fmtBytes(indexBytes * 1.25)} of free space for a moment, and only {fmtBytes(plan!.free_bytes)} is free here.</p>}
           <div className="flex flex-wrap items-center gap-3">
             {blocked || chosen.length === 0 || tight
-              ? <Button variant="primary" icon="download" disabled>Download bundle</Button>
-              : <a href={url} download onClick={() => setPreparing(true)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-amber px-3.5 py-2 text-sm font-semibold text-amber-on transition hover:brightness-110">Download bundle</a>}
+              ? <Button icon="download" disabled>Download bundle</Button>
+              : <a href={url} download onClick={() => setPreparing(true)} className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-raised px-3 py-1.5 text-sm transition hover:border-muted">Download bundle</a>}
             {preparing && <span className="text-sm text-muted" role="status">Preparing it. With an index this can take a minute before your browser starts saving.</span>}
           </div>
         </>
@@ -142,17 +142,17 @@ function ImportCard({ plan, blocked, onChanged }: { plan: ExportPlan | null; blo
   const pct = file && file.size ? Math.min(100, (sent / file.size) * 100) : 0;
   return (
     <Card className="mb-5">
-      <SectionTitle hint="Add the contents of a bundle made by Export (on this or another computer). Keep this page open until it says it is done.">Import</SectionTitle>
+      <SectionTitle hint="Add the contents of a bundle from Export. Keep this page open until it says it is done.">Import</SectionTitle>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <input ref={input} type="file" accept=".tar,application/x-tar" className="sr-only" id="bundle-file" disabled={uploading || running} onChange={(e) => void choose(e.target.files?.[0] ?? null)} />
-        <label htmlFor="bundle-file" className={`inline-flex items-center gap-2 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm ${uploading || running ? "opacity-50" : "cursor-pointer hover:border-muted"}`}>Choose a bundle…</label>
+        <label htmlFor="bundle-file" className={`inline-flex items-center gap-2 rounded-md border border-line bg-raised px-3.5 py-2 text-sm ${uploading || running ? "opacity-50" : "cursor-pointer hover:border-muted"}`}>Choose a bundle…</label>
         {file && <span className="text-sm text-muted">{file.name} · {fmtBytes(file.size)}</span>}
       </div>
 
-      {problem && <p role="alert" className="mb-3 rounded-lg border border-danger/60 p-3 text-sm text-danger">{problem}</p>}
+      {problem && <p role="alert" className="mb-3 rounded-md border border-danger/60 p-3 text-sm text-danger">{problem}</p>}
 
       {manifest && (
-        <div className="mb-3 rounded-lg border border-line bg-bg p-3 text-sm">
+        <div className="mb-3 rounded-md border border-line bg-bg p-3 text-sm">
           <p className="mb-2 text-muted">Made {new Date(manifest.created * 1000).toLocaleString()} by LoRaPedia {manifest.app_version}.</p>
           <ul className="space-y-1">
             {manifest.items.map((i) => (
@@ -196,9 +196,9 @@ function ImportCard({ plan, blocked, onChanged }: { plan: ExportPlan | null; blo
           {st.phase === "receiving" && st.total ? <><Progress value={((st.received ?? 0) / st.total) * 100} label="Received" /><p className="mt-1 font-mono text-xs text-muted">{fmtBytes(st.received ?? 0)} of {fmtBytes(st.total)}</p></> : <Progress value={100} label="Working" />}
         </div>
       )}
-      {failed && <p role="alert" className="mt-4 rounded-lg border border-danger/60 p-3 text-sm text-danger">Import failed: {failed.error} Nothing was added.</p>}
+      {failed && <p role="alert" className="mt-4 rounded-md border border-danger/60 p-3 text-sm text-danger">Import failed: {failed.error} Nothing was added.</p>}
       {finished?.result && (
-        <div className="mt-4 rounded-lg border border-teal/50 p-3 text-sm" role="status">
+        <div className="mt-4 rounded-md border border-teal/50 p-3 text-sm" role="status">
           <p className="font-medium text-teal">Imported.</p>
           <p className="text-muted">
             {finished.result.added.length > 0 && <>Added {finished.result.added.join(", ")}. </>}

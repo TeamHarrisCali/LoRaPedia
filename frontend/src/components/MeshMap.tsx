@@ -129,7 +129,7 @@ export function MeshMap({ nodes, trails, routes = [], links = [], selected, onSe
   };
 
   return (
-    <div ref={box} className="relative select-none overflow-hidden rounded-xl border border-line bg-surface" style={{ height: size.h }}>
+    <div ref={box} className="relative select-none overflow-hidden rounded-md border border-line bg-surface" style={{ height: size.h }}>
       <svg width={size.w} height={size.h} role="application" aria-label="Map of nodes. Drag to move, scroll or use plus and minus to zoom, arrow keys to pan." tabIndex={0}
         className="touch-none cursor-grab outline-offset-2 active:cursor-grabbing" onPointerDown={down} onPointerMove={move} onPointerUp={up} onKeyDown={key}
         onDoubleClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); zoomAt(2, e.clientX - r.left, e.clientY - r.top); }}>

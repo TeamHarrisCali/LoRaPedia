@@ -8,11 +8,11 @@ export function NavList({ updateReady, setupDone, setupFinished, onNavigate }: {
   updateReady: boolean; setupDone: number | null; setupFinished: boolean; onNavigate?: () => void;
 }) {
   const link = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm whitespace-nowrap ${isActive ? "bg-raised text-amber-text font-semibold" : "text-muted hover:bg-raised hover:text-ink"}`;
+    `flex items-center gap-3 border-l-2 py-1 pl-2.5 pr-2 text-sm whitespace-nowrap ${isActive ? "border-amber font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`;
   const item = (n: NavItem) => (
     <li key={n.to}>
       <NavLink to={n.to} end={n.end} className={link} onClick={onNavigate} title={n.hint}>
-        <Icon name={n.icon} size={17} />{n.label}
+        <Icon name={n.icon} size={16} className="opacity-70" />{n.label}
         {n.to === "/settings" && updateReady && <Badge tone="amber">update</Badge>}
         {n.to === "/setup" && !setupFinished && setupDone !== null && <Badge tone="amber">{setupDone}/6</Badge>}
       </NavLink>
@@ -22,7 +22,7 @@ export function NavList({ updateReady, setupDone, setupFinished, onNavigate }: {
     <nav aria-label="Main">
       {NAV_GROUPS.map((g) => (
         <div key={g.id} className="mb-3" role="group" aria-labelledby={g.title ? `nav-${g.id}` : undefined} aria-label={g.title ? undefined : "Overview"}>
-          {g.title && <p id={`nav-${g.id}`} className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{g.title}</p>}
+          {g.title && <p id={`nav-${g.id}`} className="pb-0.5 pl-3 pt-1 text-xs text-muted/80">{g.title}</p>}
           <ul className="space-y-0.5">{g.items.map(item)}</ul>
         </div>
       ))}

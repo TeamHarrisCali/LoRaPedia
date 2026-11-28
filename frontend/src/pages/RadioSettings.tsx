@@ -33,7 +33,7 @@ function FieldRow({ section, f, edits, setEdit, disabled, tag }: { section: stri
   const changed = edits[section]?.[f.name] !== undefined && edits[section][f.name] !== f.value;
   const id = `rc-${section}-${f.name}`;
   return (
-    <div className={`mb-4 rounded-lg border p-3 ${changed ? "border-amber/60 bg-amber/10" : "border-transparent"}`}>
+    <div className={`mb-4 rounded-md border p-3 ${changed ? "border-amber/60 bg-amber/10" : "border-transparent"}`}>
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <label htmlFor={id} className="text-sm font-medium">{f.label}</label>
         {tag && <Badge>{tag}</Badge>}
@@ -61,7 +61,7 @@ function NamePosition({ writable, status, onDone }: { writable: boolean; status:
   return (
     <>
       <Card className="mb-5">
-        <SectionTitle hint="How this radio shows up on other people's screens. It restarts to apply a new name.">Name</SectionTitle>
+        <SectionTitle hint="How this radio shows up on other screens. It restarts to apply a new name.">Name</SectionTitle>
         <div className="grid gap-x-4 sm:grid-cols-[1fr_8rem]">
           <Field label="Long name" htmlFor="rc-long" help="Up to 39 bytes."><input id="rc-long" className="field" disabled={!writable} value={long ?? status?.device.long_name ?? ""} onChange={(e) => setLong(e.target.value)} /></Field>
           <Field label="Short name" htmlFor="rc-short" help="Up to 4 characters."><input id="rc-short" className="field" maxLength={4} disabled={!writable} value={short ?? status?.device.short_name ?? ""} onChange={(e) => setShort(e.target.value)} /></Field>
@@ -69,8 +69,8 @@ function NamePosition({ writable, status, onDone }: { writable: boolean; status:
         <Button disabled={!writable || busy} onClick={() => void run(() => api.put("/api/radio/config/names", { long_name: long ?? status?.device.long_name ?? "", short_name: short ?? status?.device.short_name ?? "" }))}>Send the name to the radio</Button>
       </Card>
       <Card className="mb-5">
-        <SectionTitle hint="A radio with no GPS does not know where it is, so the Map cannot place it and distances and link quality cannot be worked out. Tell it once and it remembers.">Fixed position</SectionTitle>
-        <p className="mb-3 rounded-lg border border-amber/50 bg-amber/10 p-3 text-sm">This position is <b>shared with the whole mesh</b>: everyone who hears this radio can see where it is. Use a spot you are happy to share (a nearby corner is fine).</p>
+        <SectionTitle hint="A radio with no GPS has no position, so the Map cannot place it or measure distances. Set it once.">Fixed position</SectionTitle>
+        <p className="mb-3 rounded-md border border-amber/50 bg-amber/10 p-3 text-sm">This position is <b>shared with the whole mesh</b>: everyone who hears this radio can see where it is. Use a spot you are happy to share (a nearby corner is fine).</p>
         <div className="grid gap-x-4 sm:grid-cols-3">
           <Field label="Latitude" htmlFor="rc-lat" help="−90 to 90, like 46.8523."><input id="rc-lat" inputMode="decimal" className="field" disabled={!writable} value={lat} onChange={(e) => setLat(e.target.value)} /></Field>
           <Field label="Longitude" htmlFor="rc-lon" help="−180 to 180, like −121.7603."><input id="rc-lon" inputMode="decimal" className="field" disabled={!writable} value={lon} onChange={(e) => setLon(e.target.value)} /></Field>
@@ -100,7 +100,7 @@ function Copies({ backups, writable, onDone, onPull }: { backups: RcBackup[]; wr
   return (
     <Card className="mb-5">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-        <SectionTitle hint="A copy of the radio's settings is kept before every change, so you can go back. Passwords, keys and MQTT credentials are never copied.">Saved copies</SectionTitle>
+        <SectionTitle hint="Kept before every change. Passwords, keys and MQTT credentials are never copied.">Saved copies</SectionTitle>
         <Button onClick={onPull}>Read the radio now and keep a copy</Button>
       </div>
       {backups.length === 0 ? <p className="text-sm text-muted">None yet.</p> : (
@@ -114,7 +114,7 @@ function Copies({ backups, writable, onDone, onPull }: { backups: RcBackup[]; wr
                 <span className="ml-auto"><Button variant="ghost" disabled={!writable} onClick={() => { setAsk(b.id); setMismatch(null); }}>Restore…</Button></span>
               </div>
               {ask === b.id && (
-                <div className="mt-2 rounded-lg border border-line bg-bg p-3" role="alertdialog" aria-label="Confirm restore">
+                <div className="mt-2 rounded-md border border-line bg-bg p-3" role="alertdialog" aria-label="Confirm restore">
                   <p>Write these settings back to the radio? The current settings are copied first, and the radio restarts.</p>
                   {mismatch && <p className="mt-2 text-amber-text">{mismatch}</p>}
                   <div className="mt-2 flex gap-2">
@@ -183,10 +183,10 @@ export function RadioSettings() {
 
   return (
     <>
-      <PageHeader title="Radio settings" subtitle="What is stored on the radio itself: its frequency region, role, name, position and more. Looking is always allowed; changing is a separate switch." />
-      {v && !v.connected && <p role="status" className="mb-4 rounded-lg border border-line bg-surface p-3 text-sm">No radio is connected, so there is nothing to show. Connect one on the <Link className="underline" to="/radio">Radio page</Link>.</p>}
+      <PageHeader title="Radio settings" subtitle="What is stored on the radio itself. Changing it is off until you switch it on in Settings." />
+      {v && !v.connected && <p role="status" className="mb-4 rounded-md border border-line bg-surface p-3 text-sm">No radio is connected, so there is nothing to show. Connect one on the <Link className="underline" to="/radio">Radio page</Link>.</p>}
       {v?.connected && !writable && (
-        <p role="status" className="mb-4 rounded-lg border border-line bg-surface p-3 text-sm">You can look at the radio's settings but not change them. <Link className="underline" to="/settings">Turn editing on in Settings</Link> if you want it.</p>
+        <p role="status" className="mb-4 rounded-md border border-line bg-surface p-3 text-sm">You can look at the radio's settings but not change them. <Link className="underline" to="/settings">Turn editing on in Settings</Link> if you want it.</p>
       )}
       {v?.error && <p role="alert" className="mb-4 text-danger">{v.error}</p>}
 

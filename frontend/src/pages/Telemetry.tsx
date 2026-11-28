@@ -46,7 +46,7 @@ export function Telemetry() {
 
   return (
     <>
-      <PageHeader title="Telemetry" subtitle="Battery, signal and sensor readings that other nodes broadcast and your radio hears, kept on this computer." />
+      <PageHeader title="Telemetry" subtitle="Battery, signal and sensor readings your radio has heard." />
       {(nodes.error && !nodes.data) && <p role="alert" className="mb-4 text-danger">{errorText(nodes.error)}</p>}
       {empty ? (
         <Card><EmptyState title="No readings heard yet">Nodes with the telemetry module switched on broadcast their battery and sensors every so often, and they appear here as the radio hears them. The Nodes page can load a made-up mesh to show how this looks.</EmptyState></Card>
@@ -54,15 +54,15 @@ export function Telemetry() {
         <>
           <Card className="mb-5">
             <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-              <SectionTitle hint="Averaged over the sensor nodes that reported in the window. Each node counts once, however often it reports.">Sensors around you</SectionTitle>
+              <SectionTitle hint="Averaged over the sensor nodes that reported; each counts once.">Sensors around you</SectionTitle>
               <select aria-label="Averaging window" className="field max-w-[10rem]" value={window} onChange={(e) => setWindow(Number(e.target.value))}>{WINDOWS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </div>
             {sensors.data && sensors.data.nodes.length === 0 ? <p className="text-sm text-muted">No sensor node has reported in this window.</p> : (
               <>
                 <div className="grid grid-cols-3 gap-3 text-center">
-                  <div><p className="text-sm text-muted">Temperature</p><p className="font-display text-2xl">{fmtTemp(avg?.temperature, units.temperature)}</p></div>
-                  <div><p className="text-sm text-muted">Humidity</p><p className="font-display text-2xl">{avg?.humidity == null ? "–" : `${avg.humidity.toFixed(0)} %`}</p></div>
-                  <div><p className="text-sm text-muted">Pressure</p><p className="font-display text-2xl">{avg?.pressure == null ? "–" : `${avg.pressure.toFixed(0)} hPa`}</p></div>
+                  <div><p className="text-sm text-muted">Temperature</p><p className="font-mono text-2xl">{fmtTemp(avg?.temperature, units.temperature)}</p></div>
+                  <div><p className="text-sm text-muted">Humidity</p><p className="font-mono text-2xl">{avg?.humidity == null ? "–" : `${avg.humidity.toFixed(0)} %`}</p></div>
+                  <div><p className="text-sm text-muted">Pressure</p><p className="font-mono text-2xl">{avg?.pressure == null ? "–" : `${avg.pressure.toFixed(0)} hPa`}</p></div>
                 </div>
                 <ul className="mt-3 divide-y divide-line text-sm">
                   {sensors.data?.nodes.map((n) => (
@@ -74,7 +74,7 @@ export function Telemetry() {
           </Card>
 
           <Card className="mb-5">
-            <SectionTitle hint="One reading over time, for the nodes you pick (or, with none picked, the eight that reported most recently).">History</SectionTitle>
+            <SectionTitle hint="One reading over time, for the nodes you pick (default: the eight most recent).">History</SectionTitle>
             <div className="grid gap-x-4 sm:grid-cols-2">
               <Field label="What" htmlFor="t-metric"><select id="t-metric" className="field" value={metric} onChange={(e) => setMetric(e.target.value as MeshMetric)}>{METRICS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></Field>
               <Field label="How far back" htmlFor="t-range"><select id="t-range" className="field" value={hours} onChange={(e) => setHours(Number(e.target.value))}>{RANGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
@@ -91,8 +91,8 @@ export function Telemetry() {
 
           <Card>
             <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-              <SectionTitle hint="The newest readings of the last 24 hours.">Recent readings</SectionTitle>
-              <a className="inline-flex items-center rounded-lg border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted" href="/api/mesh/telemetry/export.csv?days=30" download>Export 30 days (CSV)</a>
+              <SectionTitle>Recent readings</SectionTitle>
+              <a className="inline-flex items-center rounded-md border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted" href="/api/mesh/telemetry/export.csv?days=30" download>Export 30 days (CSV)</a>
             </div>
             <div className="overflow-auto">
               <table className="w-full text-left text-sm">

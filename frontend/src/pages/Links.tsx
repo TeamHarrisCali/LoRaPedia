@@ -3,7 +3,7 @@ import { usePaged } from "../lib/usePaged";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { snrColor } from "../components/MeshMap";
-import { Card, EmptyState, Field, PageHeader, SectionTitle } from "../components/ui";
+import { Card, EmptyState, Field, PageHeader, Readout, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { timeAgo } from "../lib/format";
 import type { MeshLink, MeshLinks } from "../lib/types";
@@ -47,25 +47,25 @@ export function Links() {
 
   return (
     <>
-      <PageHeader title="Link quality" subtitle="How well your radio hears the nodes that reach it directly, with no relay in between." />
+      <PageHeader title="Link quality" subtitle="Signal from the nodes your radio hears directly." />
       {data.error && !d && <p role="alert" className="mb-4 text-danger">{errorText(data.error)}</p>}
       <div className="mb-4 max-w-xs"><Field label="Period" htmlFor="lk-days"><select id="lk-days" className="field" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={1}>Last 24 hours</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select></Field></div>
       {d && links.length === 0 ? (
         <Card><EmptyState title="No direct neighbours recorded yet">A node counts here when your radio hears it with no relay in between. The signal of a relayed packet describes the relay, not the sender, so it is left out.</EmptyState></Card>
       ) : d && (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[["Direct neighbours", String(links.length)], ["Farthest", d.farthest ? `${fmtDistance(d.farthest.distance_km, units.distance)}` : "–", d.farthest?.name],
-              ["Best average signal", best === null ? "–" : `${best.toFixed(1)} dB`], ["Weakest average signal", worst === null ? "–" : `${worst.toFixed(1)} dB`]].map(([l, v, sub]) => (
-              <div key={l} className="rounded-xl border border-line bg-surface p-4"><p className="text-sm text-muted">{l}</p><p className="mt-1 font-display text-2xl">{v}</p>{sub && <p className="mt-0.5 truncate text-xs text-muted">{sub}</p>}</div>
-            ))}
-          </div>
+          <Readout items={[
+            { label: "Direct neighbours", value: links.length },
+            { label: "Farthest", value: d.farthest ? fmtDistance(d.farthest.distance_km, units.distance) : "–", note: d.farthest?.name },
+            { label: "Best average signal", value: best === null ? "–" : `${best.toFixed(1)} dB` },
+            { label: "Weakest average signal", value: worst === null ? "–" : `${worst.toFixed(1)} dB` },
+          ]} />
           <Card className="mb-5">
-            <SectionTitle hint="Each dot is one node: its average signal, with a bar from its worst to its best. Nearer nodes are usually stronger. Dots near the red line are close to the limit of what the radio can decode.">Signal against distance</SectionTitle>
+            <SectionTitle hint="Each dot is a node's average signal, with a bar from worst to best. Dots near the red line are close to the decode limit.">Signal against distance</SectionTitle>
             {d.us ? <Scatter links={links} miles={units.distance === "mi"} /> : <p className="text-sm text-muted">This radio has no known position, so distances cannot be worked out. Give it one (a GPS fix or a fixed position in the Meshtastic app) and this fills in.</p>}
           </Card>
           <Card>
-            <SectionTitle hint="Signal is the signal-to-noise ratio in dB: higher is better, and below about -15 is near the edge of what can be decoded.">Direct neighbours</SectionTitle>
+            <SectionTitle hint="Signal-to-noise in dB: higher is better; below about −15 is near the limit.">Direct neighbours</SectionTitle>
             <div className="overflow-auto">
               <table className="w-full text-left text-sm">
                 <thead className="text-muted"><tr><th className="py-1 pr-3 font-normal">Node</th><th className="pr-3 font-normal">Signal</th><th className="pr-3 font-normal">Range</th><th className="pr-3 font-normal">RSSI</th><th className="pr-3 font-normal">Packets</th><th className="pr-3 font-normal">Distance</th><th className="font-normal">Last heard</th></tr></thead>

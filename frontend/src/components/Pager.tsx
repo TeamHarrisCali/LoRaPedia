@@ -4,7 +4,7 @@ export function Pager({ page, pages, total, size, onPage, noun = "items" }: { pa
   const from = page * size + 1, to = Math.min(total, page * size + size);
   const numbers: (number | "gap")[] = [];
   for (let p = 0; p < pages; p++) if (p === 0 || p === pages - 1 || Math.abs(p - page) <= 1) numbers.push(p); else if (numbers[numbers.length - 1] !== "gap") numbers.push("gap");
-  const btn = "min-w-9 rounded-lg border px-2.5 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40";
+  const btn = "min-w-9 rounded-md border px-2.5 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <nav aria-label={`Pages of ${noun}`} className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted" role="status">Showing {from}–{to} of {total} {noun}</p>

@@ -50,5 +50,8 @@ export function pageOf(path: string): (NavItem & { group?: string }) | undefined
 export function findPages(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return ALL_NAV;
-  return ALL_NAV.filter((n) => { const hay = `${n.label} ${n.hint} ${n.keywords ?? ""} ${n.group ?? ""}`.toLowerCase(); return words.every((w) => hay.includes(w)); });
+  const hits = ALL_NAV.filter((n) => { const hay = `${n.label} ${n.hint} ${n.keywords ?? ""} ${n.group ?? ""}`.toLowerCase(); return words.every((w) => hay.includes(w)); });
+  // A page whose name starts with what was typed comes first ("tr" finds Traceroute before Dashboard, which only mentions "trace" in its hint).
+  const rank = (n: NavItem) => (n.label.toLowerCase().startsWith(words[0]) ? 0 : n.label.toLowerCase().includes(words[0]) ? 1 : 2);
+  return [...hits].sort((a, b) => rank(a) - rank(b));
 }

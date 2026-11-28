@@ -4,7 +4,7 @@ import { LibraryTransfer } from "../components/LibraryTransfer";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
 import { WikipediaPackages } from "../components/WikipediaPackages";
 import { ZimLibrary } from "../components/ZimLibrary";
-import { Badge, Button, Card, EmptyState, PageHeader, SectionTitle } from "../components/ui";
+import { Badge, Button, Card, EmptyState, PageHeader, Readout, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { fmtBytes, timeAgo } from "../lib/format";
 import { indexPct } from "../lib/indexing";
@@ -38,22 +38,21 @@ export function Knowledge() {
     try { setRes(await api.get(`/api/kb/search?q=${encodeURIComponent(q)}&k=8`)); } catch (e) { toast.error(errorText(e)); } finally { setBusy(false); }
   }
   const s = stats.data;
-  const tile = (label: string, value: string) => <div className="rounded-xl border border-line bg-surface/90 p-4"><p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p><p className="mt-1 font-serif text-2xl font-semibold">{value}</p></div>;
 
   return (
     <>
       <PageHeader title="Knowledge" subtitle="The offline Wikipedia the node answers from." />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tile("Articles", s ? s.articles.toLocaleString() : "–")}
-        {tile("Chunks", s ? s.chunks.toLocaleString() : "–")}
-        {tile("Disk used", s ? fmtBytes(s.disk_bytes) : "–")}
-        {tile("Last indexed", s ? timeAgo(s.last_indexed) : "–")}
-      </div>
+      <Readout items={[
+        { label: "Articles", value: s ? s.articles.toLocaleString() : "–" },
+        { label: "Passages", value: s ? s.chunks.toLocaleString() : "–" },
+        { label: "Disk used", value: s ? fmtBytes(s.disk_bytes) : "–" },
+        { label: "Last indexed", value: s ? timeAgo(s.last_indexed) : "–" },
+      ]} />
       <Tabs label="Knowledge sections" tabs={TABS.map((t) => (t.id === "indexing" ? { ...t, badge: indexBadge(indexing.data) } : t))} active={tab} onChange={(id) => { setTab(id); rememberTab("knowledge", id); }} />
 
       <TabPanel id="library" active={tab}>
       <div className="mb-5"><WikipediaPackages onChanged={() => void stats.reload()} /></div>
-      <details className="mb-5 rounded-xl border border-line bg-surface/90 p-1">
+      <details className="mb-5 rounded-md border border-line bg-surface/90 p-1">
         <summary className="cursor-pointer px-4 py-3 font-serif text-lg font-semibold">Other files and advanced options</summary>
         <div className="p-1"><ZimLibrary onChanged={() => void stats.reload()} /></div>
       </details>
@@ -70,11 +69,11 @@ export function Knowledge() {
 
       <TabPanel id="search" active={tab}>
       <Card>
-        <SectionTitle hint="Type a question the way a person would. You will see exactly what the node would pull from Wikipedia, ranked.">Search playground</SectionTitle>
+        <SectionTitle hint="Shows what the node would pull from Wikipedia, ranked.">Passages the node would use</SectionTitle>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void search(); }}>
           <label className="sr-only" htmlFor="pg-q">Search query</label>
           <input id="pg-q" className="field min-w-56 flex-1" placeholder="e.g. how long to boil water" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Button type="submit" variant="primary" icon="search" busy={busy}>Search</Button>
+          <Button type="submit" busy={busy}>Search</Button>
         </form>
         {res && (
           <div className="mt-4">
@@ -82,7 +81,7 @@ export function Knowledge() {
             {res.results.length === 0 ? <EmptyState title="Nothing relevant found">The node would answer "not found" to this.</EmptyState> : (
               <ol className="space-y-2">
                 {res.results.map((r, i) => (
-                  <li key={i} className="rounded-lg border border-line bg-bg p-3">
+                  <li key={i} className="rounded-md border border-line bg-bg p-3">
                     <div className="mb-1 flex flex-wrap items-center gap-2"><span className="font-mono text-xs text-muted">#{i + 1}</span><span className="font-semibold">{r.title}</span>{r.section && <Badge>{r.section}</Badge>}
                       <span className="ml-auto font-mono text-xs text-muted">score {r.score}</span></div>
                     <p className="text-sm">{r.text}</p>

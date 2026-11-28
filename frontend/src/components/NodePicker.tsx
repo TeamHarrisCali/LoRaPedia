@@ -48,7 +48,7 @@ export function NodePicker({ id, nodes, value, onChange, label, allowId = false,
           aria-label="Clear the chosen node" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(""); box.current?.focus(); }}>Clear</button>
       )}
       {open && (
-        <ul id={listId} role="listbox" aria-label={label ?? "Nodes"} className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-surface shadow-lg">
+        <ul id={listId} role="listbox" aria-label={label ?? "Nodes"} className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-line bg-surface shadow-lg">
           {options.length === 0 && <li className="px-3 py-2 text-sm text-muted" role="presentation">No node matches “{query}”.</li>}
           {options.map((n, i) => (
             <li key={n.id} id={`${listId}-${i}`} role="option" aria-selected={n.id === value}

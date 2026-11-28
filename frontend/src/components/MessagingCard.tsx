@@ -5,7 +5,7 @@ import { Card, Field, SectionTitle, Toggle } from "./ui";
 export function MessagingCard({ draft, set }: { draft: Settings; set: (p: Partial<Settings>) => void }) {
   return (
     <Card className="mb-5">
-      <SectionTitle hint="The Messages page lets you write to a node yourself. LoRaPedia's AI never sends these, never sees them, and can never post to a public channel.">Messages</SectionTitle>
+      <SectionTitle hint="Write to a node yourself. The AI never sends or sees these, and can never post publicly.">Messages</SectionTitle>
       <div className="max-w-xs">
         <Field label="Keep a chat open for (minutes)" htmlFor="chat-min"
           help="After you write to a node, what it sends back (unless it starts with ? or !wiki) is shown on the Messages page instead of being answered by the AI, so a friend's “see you there” does not get a Wikipedia article. Each reply keeps the chat going; “End chat” closes it at once. 0 turns this off: the AI answers every message, as before.">

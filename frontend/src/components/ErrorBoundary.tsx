@@ -9,11 +9,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" className="rounded-xl border border-danger/60 bg-surface p-6">
+      <div role="alert" className="rounded-md border border-danger/60 bg-surface p-6">
         <h2 className="text-xl font-semibold">Something went wrong on this page</h2>
         <p className="mt-1 text-sm text-muted">The rest of LoRaPedia is still running. Try again, or go to another page.</p>
-        <pre className="mt-3 max-h-40 overflow-auto rounded-lg border border-line bg-bg p-3 font-mono text-xs">{this.state.error.message}</pre>
-        <button className="mt-3 rounded-lg border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted" onClick={() => this.setState({ error: null })}>Try again</button>
+        <pre className="mt-3 max-h-40 overflow-auto rounded-md border border-line bg-bg p-3 font-mono text-xs">{this.state.error.message}</pre>
+        <button className="mt-3 rounded-md border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted" onClick={() => this.setState({ error: null })}>Try again</button>
       </div>
     );
   }

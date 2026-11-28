@@ -39,13 +39,13 @@ export function Model() {
 
   return (
     <>
-      <PageHeader title="Model" subtitle="The language model that writes answers from Wikipedia text, and the embedding model that finds the right text. Small models are fine here: answers are only a couple of hundred bytes." />
+      <PageHeader title="Model" subtitle="The model that writes answers, and the one that finds the right text. Small models are fine." />
 
       <Tabs label="Model sections" tabs={TABS} active={tab} onChange={(id) => { setTab(id); rememberTab("model", id); }} />
 
       <TabPanel id="models" active={tab}>
       <Card className="mb-5">
-        <SectionTitle hint="Runs on this machine through Ollama (or any OpenAI-compatible server). No cloud.">Language model</SectionTitle>
+        <SectionTitle hint="Runs on this machine through Ollama or any OpenAI-compatible server.">Language model</SectionTitle>
         <p className="mb-3 flex items-center gap-2 text-sm" role="status">
           <Dot tone={llm.data?.ok ? "teal" : llm.data ? "danger" : "muted"} label={llm.data?.ok ? "Ready" : "Not ready"} />
           {llm.data ? (llm.data.ok ? <>Ready: <span className="font-mono">{llm.data.detail}</span></> : <span className="text-danger">{llm.data.detail}</span>) : "Checking…"}
@@ -74,7 +74,7 @@ export function Model() {
         </label>
         {draft.embed_backend === "ollama" && <ModelInstaller kind="embed" current={draft.embed_model} onChoose={(t) => set({ embed_model: t })} />}
         {embedderMismatch && (
-          <p className="mt-3 rounded-lg border border-amber/60 p-3 text-sm" role="alert">
+          <p className="mt-3 rounded-md border border-amber/60 p-3 text-sm" role="alert">
             <Badge tone="amber">Re-index needed</Badge> Your index was built with <span className="font-mono">{kb.data?.embedder}</span>. Vector search stays off until you remove the library entry on the Knowledge page and index again; keyword search keeps working.
           </p>
         )}
@@ -93,7 +93,7 @@ export function Model() {
       </Card>
 
       <Card className="mb-5">
-        <SectionTitle hint="The instructions every answer starts from. The defaults are tuned for short, factual, plain-text replies.">System prompt</SectionTitle>
+        <SectionTitle hint="What every answer starts from. The default is tuned for short, factual replies.">System prompt</SectionTitle>
         <label className="sr-only" htmlFor="sys">System prompt</label>
         <textarea id="sys" className="field min-h-32 font-mono text-sm" value={draft.system_prompt} onChange={(e) => set({ system_prompt: e.target.value })} />
         <Button className="mt-2" variant="ghost" disabled={!defaults || draft.system_prompt === defaults.system_prompt} onClick={() => defaults && set({ system_prompt: defaults.system_prompt })}>Reset to default</Button>
@@ -103,11 +103,11 @@ export function Model() {
 
       <TabPanel id="try" active={tab}>
       <Card className="mb-5">
-        <SectionTitle hint="Runs the full pipeline using the settings above, including unsaved edits. Nothing is sent over the radio or logged.">Try it</SectionTitle>
+        <SectionTitle hint="Uses the settings on the other tabs, including unsaved edits. Nothing is sent or logged.">Try it</SectionTitle>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void tryIt(); }}>
           <label className="sr-only" htmlFor="try-q">Question</label>
           <input id="try-q" className="field min-w-56 flex-1" value={q} onChange={(e) => setQ(e.target.value)} />
-          <Button type="submit" variant="primary" icon="send" busy={trying}>Run</Button>
+          <Button type="submit" busy={trying}>Run</Button>
         </form>
         {trying && <p className="mt-3 flex items-center gap-2 text-sm text-muted" role="status"><Spinner /> Working…</p>}
         {result && (
@@ -118,7 +118,7 @@ export function Model() {
             <p className="text-sm text-muted">
               {result.latency_s.toFixed(1)}s · {result.mesh ? "from the mesh data, no model asked" : result.chunks.length ? `from ${[...new Set(result.chunks.map((c) => c.title))].join(", ")}` : "nothing relevant found"}{result.compressed && " · compressed once to fit"}{result.fallback && " · from the AI's memory, not Wikipedia"}
             </p>
-            {result.raw && result.raw !== result.parts.join(" ") && <details><summary className="cursor-pointer text-sm text-muted">Raw model output before fitting</summary><p className="mt-1 whitespace-pre-wrap rounded-lg border border-line bg-bg p-3 font-mono text-xs">{result.raw}</p></details>}
+            {result.raw && result.raw !== result.parts.join(" ") && <details><summary className="cursor-pointer text-sm text-muted">Raw model output before fitting</summary><p className="mt-1 whitespace-pre-wrap rounded-md border border-line bg-bg p-3 font-mono text-xs">{result.raw}</p></details>}
           </div>
         )}
       </Card>

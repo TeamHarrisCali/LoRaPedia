@@ -34,7 +34,7 @@ export function Layout() {
   }, [wizard.data, loc.pathname, nav]);
 
   useEffect(() => { document.title = page && page.to !== "/" ? `${page.label} · LoRaPedia` : "LoRaPedia"; }, [page]);
-  useEffect(() => { setMenu(false); }, [loc.pathname]);
+  useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [loc.pathname]);   // a new page opens at its top, not where the last one was scrolled to
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -57,14 +57,13 @@ export function Layout() {
         <div className="mx-auto flex max-w-7xl gap-6 px-4 py-4">
           <aside className="hidden w-52 shrink-0 md:block">
             <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto pb-4 pr-1">
-              <button type="button" onClick={() => setFinder(true)} className="mb-4 flex w-full items-center gap-2 rounded-lg border border-line bg-surface/80 px-3 py-1.5 text-sm text-muted hover:border-muted hover:text-ink">
+              <button type="button" onClick={() => setFinder(true)} className="mb-4 flex w-full items-center gap-2 rounded-md border border-line bg-surface/80 px-3 py-1.5 text-sm text-muted hover:border-muted hover:text-ink">
                 <Icon name="search" size={15} />Go to…<kbd className="ml-auto rounded border border-line px-1.5 text-xs">Ctrl K</kbd>
               </button>
               {list}
             </div>
           </aside>
           <main id="main" className="min-w-0 flex-1 pb-16">
-            {page?.group && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">{page.group}</p>}
             <ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary>
           </main>
         </div>
@@ -85,7 +84,7 @@ function Drawer({ onClose, children }: { onClose: () => void; children: React.Re
       <div role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-bg p-4">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-serif text-lg font-semibold">Menu</span>
-          <button ref={close} type="button" onClick={onClose} aria-label="Close menu" className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink"><Icon name="x" size={18} /></button>
+          <button ref={close} type="button" onClick={onClose} aria-label="Close menu" className="rounded-md p-2 text-muted hover:bg-raised hover:text-ink"><Icon name="x" size={18} /></button>
         </div>
         {children}
       </div>

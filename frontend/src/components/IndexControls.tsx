@@ -40,7 +40,7 @@ export function IndexControls({ preferredZim, onDone }: { preferredZim?: string;
   if (lib.data && lib.data.length === 0) return <Card><SectionTitle>Indexing</SectionTitle><p className="text-sm text-muted">Add a Wikipedia file first, then come back here.</p></Card>;
   return (
     <Card>
-      <SectionTitle hint="Reads the Wikipedia file and builds the search index. You can answer questions from the part that is done while the rest continues.">Indexing</SectionTitle>
+      <SectionTitle hint="Builds the search index. Answers work from the part that is done while the rest continues.">Indexing</SectionTitle>
       {!active && (
         <>
           <div className="grid gap-x-6 xl:grid-cols-2">

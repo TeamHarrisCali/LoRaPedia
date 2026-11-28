@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Bubble } from "../components/Bubble";
 import { ByteMeter } from "../components/ByteMeter";
 import { SaveBar } from "../components/SaveBar";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
-import { Card, Dot, Field, PageHeader, SectionTitle, Toggle } from "../components/ui";
+import { Card, Field, PageHeader, SectionTitle, Toggle } from "../components/ui";
 import { api } from "../lib/api";
 import { utf8Bytes } from "../lib/format";
 import { useLive } from "../lib/live";
@@ -32,13 +31,13 @@ export function Radio() {
 
   return (
     <>
-      <PageHeader title="Radio connection" subtitle="How LoRaPedia talks to your Meshtastic device, and how long replies can be. Who may ask is on the Limits page." />
+      <PageHeader title="Radio connection" subtitle="How LoRaPedia reaches your Meshtastic device, and how long replies can be. Who may ask is on Limits." />
 
       <Tabs label="Radio sections" tabs={TABS} active={tab} onChange={(id) => { setTab(id); rememberTab("radio", id); }} />
 
       <TabPanel id="connection" active={tab}>
       <Card className="mb-5">
-        <SectionTitle hint="Plug the radio in over USB and leave this on Auto. Or choose another connection.">Connection</SectionTitle>
+        <SectionTitle hint="Plug it in over USB and leave this on Auto, or choose another connection.">Connection</SectionTitle>
         <RadioConnect status={st} onChanged={() => { void status.reload(); }} />
       </Card>
 
@@ -46,8 +45,8 @@ export function Radio() {
 
       <TabPanel id="replies" active={tab}>
       <Card className="mb-5">
-        <SectionTitle hint="Which messages the node answers.">Trigger</SectionTitle>
-        <p className="mb-4 rounded-lg border border-line bg-bg p-3 text-sm">
+        <SectionTitle>Trigger</SectionTitle>
+        <p className="mb-4 rounded-md border border-line bg-bg p-3 text-sm">
           <b>Direct messages only.</b> Anyone can message this node directly and gets a private answer. It never replies in a public channel,
           and anything said in a channel is ignored. This is not a setting: it cannot be switched on by mistake.
         </p>
@@ -63,11 +62,11 @@ export function Radio() {
       </Card>
 
       <Card className="mb-5">
-        <SectionTitle hint="Meshtastic text messages are tiny. LoRaPedia counts bytes, not characters, so accents and symbols cost more.">Reply size</SectionTitle>
+        <SectionTitle hint="Messages are tiny and counted in bytes, so accents and symbols cost more.">Reply size</SectionTitle>
         <Field label={`Byte limit per message: ${draft.byte_limit} B`} htmlFor="limit" help="Meshtastic's hard maximum is 233 bytes. 200 leaves a safety margin. About one English character per byte.">
           <input id="limit" type="range" min={50} max={233} value={draft.byte_limit} onChange={(e) => set({ byte_limit: Number(e.target.value) })} />
         </Field>
-        <div className="mb-5 space-y-2 rounded-lg border border-line bg-bg p-3">
+        <div className="mb-5 space-y-2 rounded-md border border-line bg-bg p-3">
           <p className="text-xs text-muted">Preview: a typical short answer</p>
           <Bubble side="out" label="Sample answer">{SAMPLE}</Bubble>
           <ByteMeter bytes={sampleBytes} limit={draft.byte_limit} />
@@ -88,15 +87,6 @@ export function Radio() {
         </Field>
       </Card>
 
-      <Card className="mb-5">
-        <SectionTitle hint="Who may ask, and how much, is on its own page now.">Blocking, allowing and daily limits</SectionTitle>
-        <p className="text-sm">
-          {draft.blocklist.length > 0 || draft.allowlist.length > 0
-            ? <><Dot tone="amber" label="Active" className="mr-2" />{draft.blocklist.length} blocked · {draft.allowlist.length > 0 ? `${draft.allowlist.length} allowed (only these are answered)` : "everyone allowed"}. </>
-            : "Everyone may ask. "}
-          Block or allow a node, and set how many questions each node may ask per day, on the <Link className="underline" to="/limits">Limits page</Link>.
-        </p>
-      </Card>
       </TabPanel>
       <SaveBar dirty={dirty} onSave={() => void save()} onDiscard={() => { discard(); setPrefixText(null); }} />
     </>

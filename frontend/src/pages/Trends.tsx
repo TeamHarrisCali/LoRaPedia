@@ -96,7 +96,7 @@ export function Trends() {
 
   return (
     <>
-      <PageHeader title="Trends" subtitle="When the mesh is busy and how far packets travel. Counts only: nothing here records what a message said." />
+      <PageHeader title="Trends" subtitle="When the mesh is busy and how far packets travel. Counts only, never message text." />
       {(packets.error && !packets.data) && <p role="alert" className="mb-4 text-danger">{errorText(packets.error)}</p>}
       {nothing ? (
         <Card><EmptyState title="Nothing recorded yet">These charts fill in as the radio hears packets, and get better with every day that passes. The Nodes page can load a made-up mesh to show how they look.</EmptyState></Card>
@@ -104,19 +104,19 @@ export function Trends() {
         <>
           <Card className="mb-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <SectionTitle hint="Average packets heard in each hour of the day, in your local time, over the last 14 days (fewer if recording started later).">When is the mesh busiest?</SectionTitle>
+              <SectionTitle hint="Average packets heard per hour of the day (local time), over the last 14 days.">When is the mesh busiest?</SectionTitle>
               <Field label="Kind of packet" htmlFor="tr-kind"><select id="tr-kind" className="field" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Everything</option>{(packets.data?.kinds ?? []).map(([k, n]) => <option key={k} value={k}>{kindName(k)} ({n})</option>)}</select></Field>
             </div>
             <BusiestChart values={values} />
             {Math.max(...values) > 0 && <p className="mt-1 text-sm text-muted">Busiest around {hourLabel(busyHour)}, with about {values[busyHour].toFixed(1)} packets an hour.{spanH < 48 ? ` Only ${spanH} hour${spanH === 1 ? "" : "s"} have been recorded so far, so treat this as a first look: it gets more meaningful with every day that passes.` : ""}</p>}
           </Card>
           <Card className="mb-5">
-            <SectionTitle hint="Each square is one hour of one day. Darker means more packets; grey means nothing was recorded (the node was off, or recording had not started).">The last week, hour by hour</SectionTitle>
+            <SectionTitle hint="One square per hour. A stronger colour means more packets; grey means nothing was recorded.">The last week, hour by hour</SectionTitle>
             <Heatmap hours={recent} />
           </Card>
           <Card>
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <SectionTitle hint="How many relays each packet had passed through when your radio heard it. A packet that arrived directly says nothing about relays; the signal of a relayed one describes the last relay, not its sender.">How far do packets travel?</SectionTitle>
+              <SectionTitle hint="Relays each packet had passed through when heard. A relayed packet's signal describes the last relay, not its sender.">How far do packets travel?</SectionTitle>
               <Field label="Period" htmlFor="tr-range"><select id="tr-range" className="field" value={range} onChange={(e) => setRange(Number(e.target.value))}><option value={1}>Last 24 hours</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select></Field>
             </div>
             {hops.data && <Hops trend={hops.data} daily={range > 1} />}

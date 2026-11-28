@@ -106,9 +106,9 @@ export function Traceroute() {
   const historyPage = usePaged(history.data?.traceroutes ?? [], 8);
   return (
     <>
-      <PageHeader title="Traceroute" subtitle="Ask the mesh which way a packet takes to a node and back, and with what signal at each hop." />
+      <PageHeader title="Traceroute" subtitle="The route a packet takes to a node and back, with the signal at each hop." />
       <Card className="mb-5">
-        <SectionTitle hint="This sends a packet to one node, and every node on the path repeats it. It is only ever sent when you press the button.">Trace a route</SectionTitle>
+        <SectionTitle hint="Sends a packet to one node; every node on the path repeats it. Only when you press the button.">Trace a route</SectionTitle>
         {nodes.length === 0 ? <EmptyState title="No nodes yet">A traceroute needs a node the radio has heard. The Nodes page can load a made-up mesh to try this.</EmptyState> : (
           <>
             <div className="grid gap-x-4 sm:grid-cols-[1fr_12rem]">
@@ -116,9 +116,9 @@ export function Traceroute() {
                 nodes={nodes.map((n) => ({ id: n.id, label: n.display, detail: `${n.id} · ${n.hops === null ? "?" : n.hops === 0 ? "direct" : `${n.hops} hop${n.hops > 1 ? "s" : ""}`}` }))} /></Field>
               <Field label="Hop limit" htmlFor="tr-hops" help="How many relays it may pass through. More reaches farther but loads the mesh more."><select id="tr-hops" className="field" value={hops} onChange={(e) => setHops(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 7].map((h) => <option key={h} value={h}>{h}</option>)}</select></Field>
             </div>
-            {simulated && <p role="status" className="mb-3 rounded-lg border border-line bg-bg p-3 text-sm">No radio is connected, so this makes up a route from the nodes it knows. <b>Nothing is transmitted.</b></p>}
+            {simulated && <p role="status" className="mb-3 rounded-md border border-line bg-bg p-3 text-sm">No radio is connected, so this makes up a route from the nodes it knows. <b>Nothing is transmitted.</b></p>}
             {confirm ? (
-              <div className="rounded-lg border border-line bg-bg p-3 text-sm" role="alertdialog" aria-label="Confirm traceroute">
+              <div className="rounded-md border border-line bg-bg p-3 text-sm" role="alertdialog" aria-label="Confirm traceroute">
                 <p>{simulated ? `Make up a route to ${name}?` : `Send a traceroute to ${name} now? It uses shared airtime: every node on the path repeats the packet. Only one can run at a time, and the same node cannot be traced again for 30 seconds.`}</p>
                 <div className="mt-2 flex gap-2"><Button variant="primary" onClick={() => void send()}>{simulated ? "Make it up" : "Send traceroute"}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></div>
               </div>
@@ -131,7 +131,7 @@ export function Traceroute() {
       {(shown || (state && state.status !== "waiting")) && (
         <Card className="mb-5" as="div">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg">{shown?.node_name ?? name}</h2>
+            <h2 className="font-serif text-lg">{shown?.node_name ?? name}</h2>
             <Badge tone={(shown?.status ?? state?.status) === "ok" ? "teal" : "amber"}>{shown?.status ?? state?.status}</Badge>
             {shown && <span className="text-sm text-muted">{timeAgo(shown.ts)}</span>}
           </div>
@@ -140,7 +140,7 @@ export function Traceroute() {
       )}
 
       <Card>
-        <SectionTitle hint="Every traceroute is saved, with where each node was at the time, so a route can be looked at again.">History</SectionTitle>
+        <SectionTitle>History</SectionTitle>
         {(history.data?.traceroutes.length ?? 0) === 0 ? <p className="text-sm text-muted">No traceroute yet.</p> : (
           <ul className="divide-y divide-line" aria-label="Traceroute history">
             {historyPage.slice.map((t) => (
