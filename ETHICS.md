@@ -2,7 +2,7 @@
 
 This is the risk write-up for LoRaPedia. It answers five questions: who could be harmed or misled, what data it uses and where that data
 goes, what happens when the AI is wrong, how it could be misused or attacked, and what safeguards exist and what is still missing.
-Everything below was checked against the code of version 0.6.0 (file names are given so a claim can be checked). Where the project falls
+Everything below was checked against the code of version 0.5.0 (November 2026) (file names are given so a claim can be checked). Where the project falls
 short, it says so.
 
 ## What it is for
