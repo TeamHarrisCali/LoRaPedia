@@ -40,6 +40,28 @@ export const ALL_NAV: (NavItem & { group?: string })[] = [
   ...NAV_FOOT,
 ];
 
+/** The top navbar's sections: the groups above, plus Settings (and the setup guide) on the right. The sidebar lists the pages of the current section only. */
+export interface Section { id: string; title: string; items: NavItem[] }
+export const SECTIONS: Section[] = [
+  ...NAV_GROUPS.map((g) => ({ id: g.id, title: g.title ?? "Overview", items: g.items })),
+  { id: "settings", title: "Settings", items: NAV_FOOT },
+];
+
+/** The section a path belongs to (the page it is on decides it, so the sidebar follows the address, not a click). */
+export function sectionOf(path: string): Section | undefined {
+  const page = pageOf(path);
+  return page ? SECTIONS.find((s) => s.items.some((i) => i.to === page.to)) : undefined;
+}
+
+/** Where a click on a section's tab goes: the page last visited in it (this browser tab), else its first page. */
+export function sectionTarget(s: Section): string {
+  try { const last = sessionStorage.getItem(`lp-last:${s.id}`); if (last && s.items.some((i) => i.to === last)) return last; } catch { /* private window: the first page */ }
+  return s.items[0].to;
+}
+export function rememberPage(s: Section, to: string): void {
+  try { sessionStorage.setItem(`lp-last:${s.id}`, to); } catch { /* not remembered */ }
+}
+
 /** The page a path belongs to (the longest matching link wins, so /radio/settings is not "Connection"). */
 export function pageOf(path: string): (NavItem & { group?: string }) | undefined {
   const hit = ALL_NAV.filter((n) => (n.to === "/" ? path === "/" : path === n.to || path.startsWith(n.to + "/"))).sort((a, b) => b.to.length - a.to.length);

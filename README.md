@@ -296,10 +296,10 @@ block nodes, or allow only listed ones, on the Limits page.
 
 ### Finding your way around
 
-The sidebar groups the pages by what you want to do: **Overview** (Dashboard, Live Feed), **Mesh** (Nodes, Map, Messages, Traceroute),
-**Insights** (Link quality, Telemetry, Trends), **Answers** (Knowledge, Model, Limits) and **Radio** (Connection, Radio settings), with
-**Settings** and the **Setup guide** at the bottom. The status dots at the top (Radio, Model, Knowledge) are links to those pages. On a phone the
-sidebar becomes a menu button. **Go to…** (press `Ctrl+K`, `⌘K`, or `/`) finds a page, or a node by name or id, as you type.
+The **top bar** carries the sections: **Overview** (Dashboard, Live Feed), **Mesh** (Nodes, Map, Messages, Traceroute), **Insights** (Link quality, Telemetry, Trends),
+**Answers** (Knowledge, Model, Limits) and **Radio** (Connection, Radio settings), with **Settings** (and the Setup guide) on the right. The **sidebar** lists the pages of the
+section you are in, and changes when you pick another; a section reopens on the page you last used in it. The status readouts at the top (Radio, Model, Knowledge) are links
+to those pages. On a phone the sections and pages become one menu button. **Go to…** (press `Ctrl+K`, `⌘K`, or `/`) finds a page, or a node by name or id, as you type.
 
 ## Settings
 

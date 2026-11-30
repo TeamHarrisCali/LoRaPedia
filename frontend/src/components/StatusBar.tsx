@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useLive } from "../lib/live";
@@ -10,7 +10,7 @@ import { Logo } from "./Logo";
 import { Dot } from "./ui";
 
 /** Persistent top bar: radio / model / knowledge status dots and queue length, plus the menu and search buttons on a phone. Visible on every page. */
-export function StatusBar({ menuButton, onMenu, onFind }: { menuButton: RefObject<HTMLButtonElement>; onMenu: () => void; onFind: () => void }) {
+export function StatusBar({ menuButton, onMenu, onFind, below }: { menuButton: RefObject<HTMLButtonElement>; onMenu: () => void; onFind: () => void; below?: ReactNode }) {
   const health = usePoll(() => api.get<Health>("/api/health"), 3000);
   const llm = usePoll(() => api.get<{ ok: boolean; detail: string }>("/api/llm/status"), 10000);
   const { rxTick, connected } = useLive();
@@ -32,7 +32,8 @@ export function StatusBar({ menuButton, onMenu, onFind }: { menuButton: RefObjec
 
   const item = "flex items-center gap-1.5 rounded-md px-1 py-1 text-sm hover:bg-raised sm:gap-2 sm:px-2";
   return (
-    <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-4 border-b border-line bg-bg/95 px-4 py-2 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:gap-x-4">
       <button ref={menuButton} type="button" onClick={onMenu} aria-label="Open menu" className="-ml-2 rounded-md p-2 text-muted hover:bg-raised hover:text-ink md:hidden"><Icon name="menu" size={20} /></button>
       <Link to="/" className="flex items-center gap-2 sm:pr-2" aria-label="LoRaPedia home">
         <Logo />
@@ -48,9 +49,12 @@ export function StatusBar({ menuButton, onMenu, onFind }: { menuButton: RefObjec
       </nav>
       <span className="ml-auto flex items-center gap-3 text-sm text-muted">
         <button type="button" onClick={onFind} aria-label="Go to a page or node" className="rounded-md p-2 hover:bg-raised hover:text-ink md:hidden"><Icon name="search" size={18} /></button>
+        <button type="button" onClick={onFind} className="hidden items-center gap-2 rounded-md border border-line px-2.5 py-1 text-sm hover:border-muted hover:text-ink md:flex"><Icon name="search" size={14} />Go to…<kbd className="rounded border border-line px-1 font-mono text-[11px]">Ctrl K</kbd></button>
         {!connected && <span className="text-danger" role="status">Live feed disconnected</span>}
         <span><span className="hidden sm:inline">Queue: </span><span className="sr-only sm:hidden">Queue: </span><span className="font-mono text-ink">{h?.queue ?? "–"}</span></span>
       </span>
+      </div>
+      {below}
     </header>
   );
 }

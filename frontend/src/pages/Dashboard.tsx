@@ -53,7 +53,7 @@ export function Dashboard() {
           note: mesh.data ? (mesh.data.summary.nodes_total === 0 ? "none heard yet" : `${mesh.data.summary.heard_1h} heard in the last hour`) : undefined },
         { label: "Model", to: "/model", value: settings?.llm_backend === "mock" ? "demo mode" : (settings?.llm_model ?? "–"), note: llm.data ? (llm.data.ok ? "ready" : llm.data.detail) : undefined },
         { label: "Knowledge", to: "/knowledge", value: kb.data && kb.data.articles > 0 ? `${kb.data.articles.toLocaleString()} articles` : "demo data", note: kb.data && kb.data.articles > 0 ? undefined : "add a Wikipedia file" },
-        { label: "Today", to: "/feed", value: `${act.data?.queries ?? 0} questions`, note: `${(act.data?.avg_latency_s ?? 0).toFixed(1)} s average` },
+        { label: "Today", to: "/feed", value: `${act.data?.queries ?? 0} question${act.data?.queries === 1 ? "" : "s"}`, note: `${(act.data?.avg_latency_s ?? 0).toFixed(1)} s average` },
       ]} />
 
       <Card className="mb-5">

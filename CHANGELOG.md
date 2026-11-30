@@ -5,6 +5,21 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.6.0-beta.4] - 2026-11-30
+
+A test version for the beta channel: **a new page layout.** Interface only.
+
+### Changed
+- **A top navbar and a sidebar that follows it.** The top bar now carries the sections (Overview, Mesh, Insights, Answers, Radio, and Settings on the right); the sidebar lists only
+  the pages of the section you are in, and changes when you pick another. A section reopens on the page you last used in it, and opening a page by address highlights its section.
+  "Go to…" moved to the top bar.
+- **The page is no longer a centred column.** The sidebar sits against the left edge with a rule beside it and the content starts next to it, so a wide screen no longer has an empty
+  strip on the left and the sidebar floating in the middle.
+- On a phone nothing changed: the menu button opens one list of every section and page.
+
+### Fixed
+- The Dashboard said "1 questions".
+
 ## [0.6.0-beta.3] - 2026-11-28
 
 A test version for the beta channel: **the second part of the visual pass** (the first part is in 0.6.0-beta.2). Interface only; nothing about how LoRaPedia works changed.

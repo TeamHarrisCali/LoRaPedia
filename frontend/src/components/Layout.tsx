@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { pageOf } from "../lib/nav";
+import { SECTIONS, pageOf, rememberPage, sectionOf } from "../lib/nav";
 import type { AppUpdateStatus, WizardState } from "../lib/types";
 import { usePoll } from "../lib/usePoll";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { FindDialog } from "./FindDialog";
 import { Icon } from "./icons";
 import { NavList } from "./NavList";
+import { SectionBar } from "./SectionBar";
+import { SideNav } from "./SideNav";
 import { StatusBar } from "./StatusBar";
 import { TopoBackground } from "./TopoBackground";
 
@@ -23,6 +25,8 @@ export function Layout() {
   const [finder, setFinder] = useState(false); // "Go to…"
   const menuButton = useRef<HTMLButtonElement>(null);
   const page = pageOf(loc.pathname);
+  const section = sectionOf(loc.pathname);
+  useEffect(() => { if (section && page) rememberPage(section, page.to); }, [section, page]);
 
   // First run: send a brand-new user to the wizard once. After that it is just a nav item.
   useEffect(() => {
@@ -53,17 +57,15 @@ export function Layout() {
       <TopoBackground />
       <div className="relative">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-amber focus:px-3 focus:py-1 focus:text-amber-on">Skip to content</a>
-        <StatusBar menuButton={menuButton} onMenu={() => setMenu(true)} onFind={() => setFinder(true)} />
-        <div className="mx-auto flex max-w-7xl gap-6 px-4 py-4">
-          <aside className="hidden w-52 shrink-0 md:block">
-            <div className="sticky top-16 max-h-[calc(100vh-5rem)] overflow-y-auto pb-4 pr-1">
-              <button type="button" onClick={() => setFinder(true)} className="mb-4 flex w-full items-center gap-2 rounded-md border border-line bg-surface/80 px-3 py-1.5 text-sm text-muted hover:border-muted hover:text-ink">
-                <Icon name="search" size={15} />Go to…<kbd className="ml-auto rounded border border-line px-1.5 text-xs">Ctrl K</kbd>
-              </button>
-              {list}
+        <StatusBar menuButton={menuButton} onMenu={() => setMenu(true)} onFind={() => setFinder(true)}
+          below={<SectionBar current={section?.id} updateReady={!!upd.data?.update_available} />} />
+        <div className="flex">
+          <aside className="hidden w-48 shrink-0 self-stretch border-r border-line md:block">
+            <div className="sticky top-24 px-3 py-5">
+              <SideNav section={section ?? SECTIONS[0]} setupDone={wizard.data ? wizard.data.done.length : null} setupFinished={!!wizard.data?.finished} />
             </div>
           </aside>
-          <main id="main" className="min-w-0 flex-1 pb-16">
+          <main id="main" className="min-w-0 max-w-[1400px] flex-1 px-4 py-5 pb-16 md:px-8">
             <ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary>
           </main>
         </div>
