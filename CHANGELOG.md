@@ -5,6 +5,10 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Added
+- **ETHICS.md**: a risk and ethics write-up checked against the code: who could be harmed or misled, what data is kept and where it goes, what happens when the AI is
+  wrong, how it could be misused or attacked, the safeguards that exist, and what is still missing. Linked from the README's Security section.
+
 ## [0.6.0-beta.4] - 2026-11-30
 
 A test version for the beta channel: **a new page layout.** Interface only.

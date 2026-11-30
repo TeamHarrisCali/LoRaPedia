@@ -415,6 +415,9 @@ The **updater** container holds the Docker socket (root-equivalent on the host).
 on the private compose network, accepts no parameters, and only installs signed releases of this repository; remove the `updater`
 service from `docker-compose.yml` if you would rather update by hand.
 
+The full risk write-up (who could be misled, what data it keeps and where it goes, wrong answers, misuse and what is still missing) is in
+[ETHICS.md](ETHICS.md).
+
 Text arriving from the mesh is untrusted input. LoRaPedia only ever turns it into a search and a text reply. The
 model has no tools and cannot run anything, so the worst outcome of a hostile question is a bad answer.
 
@@ -452,7 +455,7 @@ Still stuck? The server prints a log (`docker compose logs lorapedia`, or the te
 # backend (Python 3.11+)
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest                         # 150+ tests; no hardware or models needed
+.venv/bin/pytest                         # over 1,000 tests; no hardware or models needed
 .venv/bin/python -m lorapedia            # API on :8000
 
 # frontend (Node 20+), in another terminal
