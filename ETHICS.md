@@ -2,7 +2,7 @@
 
 This is the risk write-up for LoRaPedia. It answers five questions: who could be harmed or misled, what data it uses and where that data
 goes, what happens when the AI is wrong, how it could be misused or attacked, and what safeguards exist and what is still missing.
-Everything below was checked against the code of version 0.5.0 (November 2026) (file names are given so a claim can be checked). Where the project falls
+Everything below was checked against the code of version 0.6.0 (November 2026) (file names are given so a claim can be checked). Where the project falls
 short, it says so.
 
 ## What it is for
@@ -66,6 +66,9 @@ cloud service, and there is no analytics or telemetry code. After setup it needs
 - Downloads the operator starts: Wikipedia files, and language models (fetched by Ollama from its own registry).
 - Optional street-map pictures from OpenStreetMap, fetched by the server. **Off by default.** If turned on, OpenStreetMap can see this
   computer's address and which places were looked at.
+
+**Library bundles** (Knowledge → Export and import) are files the operator chooses to save or load on this machine. A bundle holds Wikipedia files and
+their search index only, never the question log, mesh data, messages or settings.
 
 All of these can be switched off in Settings, after which the node makes no outgoing connection at all. What travels over the radio is
 governed by Meshtastic's own channel encryption settings, which LoRaPedia does not change.

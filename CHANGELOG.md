@@ -5,9 +5,25 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
-### Added
-- **ETHICS.md**: a risk and ethics write-up checked against the code: who could be harmed or misled, what data is kept and where it goes, what happens when the AI is
-  wrong, how it could be misused or attacked, the safeguards that exist, and what is still missing. Linked from the README's Security section.
+## [0.6.0] - 2026-11-30
+
+**Moving a library between computers, a calmer and clearer interface, and a risk write-up.** This is [0.6.0-beta.4] promoted to stable after testing on a real node; the details
+are in the beta sections below ([0.6.0-beta.1] to [0.6.0-beta.4]). Nothing about how questions are answered changed.
+
+- **Export and import of the library** (Knowledge → Export and import): one `.tar` with the Wikipedia files you choose and, optionally, their finished search index, so another
+  computer does not have to download and index again. The import reads the bundle's contents first, checks every file (sizes, checksums, that each is a real Wikipedia file, that the
+  index is the shape LoRaPedia writes) and changes nothing if anything is wrong. A bundle holds no question, message, node or setting.
+- **A visual pass so the interface looks less like a template**: flat ruled sections instead of identical boxes, one readout strip instead of rows of tiles, the Live Feed and Recent list
+  as a dense log instead of chat bubbles, quieter charts with the selected line in amber, signal glyphs, map labels that no longer overlap, much less explanatory text, and amber only
+  on actions that change something. Colours, themes and fonts are unchanged.
+- **A new layout**: a top navbar with the sections (Overview, Mesh, Insights, Answers, Radio, Settings) and a sidebar that lists only the pages of the section you are in, against the left
+  edge instead of a centred column. A phone still has one menu button.
+- **ETHICS.md**: who could be harmed or misled, what data is kept and where it goes, what happens when the AI is wrong, how it could be misused or attacked, the safeguards that exist and
+  what is still missing; checked against the code. Linked from the README.
+- Fixes: figures that used an undefined font class, a stray scrollbar on tab strips, pages opening scrolled, "Go to…" ranking, "1 questions", the embedding model offered as a language
+  model, and a stale test count in the README.
+
+The compose file is unchanged: update the image from Settings → Updates (or let the node do it). Nodes on the beta channel move up to this release by themselves.
 
 ## [0.6.0-beta.4] - 2026-11-30
 
