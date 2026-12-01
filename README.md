@@ -316,6 +316,9 @@ block nodes, or allow only listed ones, on the Limits page.
 
 ### Finding your way around
 
+**Where did an answer come from?** In the Live Feed and the Recent list, hover a source in the "from …" line to read the passage of the library the answer was drawn from (its text, section and
+search score). Open a question for the full list of passages and the exact prompt.
+
 **Right-click** a node (in the Nodes list, on the Map, in Messages, on Limits, or the sender of a question in the Live Feed) for its actions: open its page, send it a message, show it on the
 map, trace the route, copy its id or name, see its limits, block or unblock it. On a question row you can also copy the question or the answer. The Menu key or Shift+F10 does the same from the
 keyboard.

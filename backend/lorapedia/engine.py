@@ -412,7 +412,7 @@ class Engine:
             sender_id=job.packet.sender_id, sender_name=job.packet.sender_name, question=job.question,
             parts=parts, byte_limit=s.byte_limit, latency_s=latency, sources=gen.sources,  # unique, best first; none for "not found"
             debug={"prompt": prompt, "compressed": compressed, "fallback": gen.fallback, "mesh": gen.mesh,
-                   "chunks": [{"title": c.title, "text": c.text, "score": c.score} for c in chunks]},
+                   "chunks": [{"title": c.title, "text": c.text, "score": c.score, "section": c.section} for c in chunks]},
         )
         entry["id"] = self.store.log_query(**entry)
         self.store.delivery_attach(packet_ids, entry["id"])  # so the Live Feed can say whether each part arrived

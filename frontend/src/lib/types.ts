@@ -142,7 +142,7 @@ export interface RadioNode {
   allowed: boolean;
 }
 
-export interface QueryChunk { title: string; text: string; score: number }
+export interface QueryChunk { title: string; text: string; score: number; section?: string }
 export interface QueryRow {
   id: number;
   ts?: number;
@@ -208,7 +208,7 @@ export interface SearchResult { title: string; section: string; text: string; sc
 
 export interface TryResult {
   parts: string[]; bytes: number[]; byte_limit: number; raw: string; compressed: boolean; fallback?: boolean; mesh?: boolean; searched_as?: string; latency_s: number;
-  chunks: { title: string; section: string; score: number }[];
+  chunks: { title: string; section: string; score: number; text?: string }[];
 }
 export interface WizardState { done: string[]; skipped: string[]; finished: boolean; step: number }
 

@@ -6,6 +6,7 @@ import type { QueryRow } from "../lib/types";
 import { DeleteQuestion } from "./DeleteQuestion";
 import { DeliveryBadge } from "./DeliveryBadge";
 import { Icon } from "./icons";
+import { SourceList } from "./SourceList";
 import { Badge } from "./ui";
 
 /** One question/answer exchange. With `expandable`, clicking reveals the passages used and the full prompt. */
@@ -47,7 +48,7 @@ export function QueryItem({ q, expandable = false, onDeleted }: { q: QueryRow; e
       </div>
       {(q.sources.length > 0 || flags.length > 0) && (
         <p className="mt-1 text-xs text-muted">
-          {q.sources.length > 0 && <>from {q.sources.join(", ")}</>}
+          {q.sources.length > 0 && <>from <SourceList sources={q.sources} chunks={q.debug.chunks} focusable={!expandable} /></>}
           {flags.map((f) => <span key={f} className="ml-2 text-amber-text">{f}</span>)}
         </p>
       )}

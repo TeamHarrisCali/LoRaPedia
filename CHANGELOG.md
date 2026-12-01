@@ -5,6 +5,15 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.11.0-beta.1] - 2026-12-01
+
+A test version for the beta channel: **hover a source to read the passage it came from.** Interface only, apart from keeping each passage's section. Compose file unchanged.
+
+### Added
+- **The passage behind each source.** In the Live Feed and the Recent list, each source in the "from …" line is underlined with dots; hover it (or tab to it in the Recent list) to see the passage
+  of the library the answer was drawn from: its text, its section and its search score (a source with two passages shows both). The Try-it box on the Model page does the same.
+  Older questions that were logged without a passage show the plain title.
+
 ## [0.10.0] - 2026-12-01
 
 **Questions that compare things are researched, then reasoned.** This is [0.10.0-beta.1] promoted to stable after testing on a real node; the details are in its section below.
