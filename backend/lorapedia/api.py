@@ -24,6 +24,7 @@ from . import packages
 
 from .backups import MAX_UPLOAD_BYTES, BackupError, BackupService
 from .config import Settings
+from .logs import setup_logging
 from . import safety
 from .webguard import MAX_PASSWORD, MIN_PASSWORD, SESSION_COOKIE, Auth, WebGuard, clear_cookie_header, cookie_header, is_loopback
 from .embed import Embedder, HashEmbedder, OllamaEmbedder
@@ -139,6 +140,7 @@ _NON_RADIO_OPTIONS = {"http_transport", "github_transport", "updater_transport",
 def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | None = None,
                radio_options: dict | None = None) -> FastAPI:
     """`llm` / `embedder` / `radio_options` override the configured backends (used by tests and demos)."""
+    setup_logging()
     data = Path(data_dir or os.environ.get("LORAPEDIA_DATA", "data"))
     (data / "zim").mkdir(parents=True, exist_ok=True)
     library_bundle.cleanup_stale(data)  # temporary folders of an export or import that never finished

@@ -10,7 +10,14 @@ import type { MeshLinks, MeshNode, MeshNodes, MeshTrails } from "../lib/types";
 import { distanceKm, fmtDistance, useUnits } from "../lib/units";
 import { usePoll } from "../lib/usePoll";
 
-const WITHIN = [["any", "Any time", Infinity], ["week", "Last 7 days", 7 * 86400], ["day", "Last 24 hours", 86400], ["hour", "Last hour", 3600]] as const;
+const WITHIN = [["any", "Any time", Infinity], ["month", "Last 30 days", 30 * 86400], ["week", "Last 7 days", 7 * 86400], ["day", "Last 24 hours", 86400], ["six", "Last 6 hours", 6 * 3600], ["hour", "Last hour", 3600]] as const;
+type Within = (typeof WITHIN)[number][0];
+const REMEMBER = "lorapedia-map-within";
+/** Old devices are hidden by default (a week): the last choice is kept in this browser. */
+function savedWithin(): Within {
+  try { const v = localStorage.getItem(REMEMBER); if (WITHIN.some((w) => w[0] === v)) return v as Within; } catch { /* private window */ }
+  return "week";
+}
 
 export function MapPage() {
   const units = useUnits();
@@ -23,18 +30,21 @@ export function MapPage() {
   const trails = usePoll(() => api.get<MeshTrails>("/api/mesh/trails?days=7"), 60000, showTrails);
   const [showLinks, setShowLinks] = useState(false);
   const linkData = usePoll(() => api.get<MeshLinks>("/api/mesh/links?days=7"), 60000, showLinks);
-  const [within, setWithin] = useState<(typeof WITHIN)[number][0]>("any");
+  const [within, setWithin] = useState<Within>(savedWithin);
+  function pickWithin(v: Within) { setWithin(v); try { localStorage.setItem(REMEMBER, v); } catch { /* not kept */ } }
   const [remembered, setRemembered] = useState(true);
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
   const all = data.data?.nodes ?? [];
   const limit = WITHIN.find((w) => w[0] === within)![2];
+  const recent = (n: MeshNode) => limit === Infinity || (n.age_s !== null && n.age_s <= limit);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return all.filter((n) => n.lat !== null && (remembered || n.live) && (limit === Infinity || (n.age_s !== null && n.age_s <= limit))
+    return all.filter((n) => n.lat !== null && (remembered || n.live) && recent(n)
       && (!needle || [n.display, n.name, n.short, n.id].some((v) => v?.toLowerCase().includes(needle))));
-  }, [all, remembered, limit, q]);
+  }, [all, remembered, limit, q]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const hiddenOld = all.filter((n) => n.lat !== null && !recent(n)).length;
   const placeless = all.filter((n) => n.lat === null);
   const us = all.find((n) => n.us && n.lat !== null);
   const mapNodes: MapNode[] = shown.map((n) => ({
@@ -57,7 +67,7 @@ export function MapPage() {
         <>
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             <input aria-label="Search nodes" type="search" className="field max-w-xs" placeholder="Search name or id…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select aria-label="Heard within" className="field max-w-[12rem]" value={within} onChange={(e) => setWithin(e.target.value as typeof within)}>{WITHIN.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+            <select aria-label="Heard within" className="field max-w-[12rem]" value={within} onChange={(e) => pickWithin(e.target.value as Within)}>{WITHIN.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             <Toggle checked={remembered} onChange={setRemembered} label="Include nodes the radio has forgotten" />
             <Toggle checked={showTrails} onChange={setShowTrails} label="Show movement trails" />
             <Toggle checked={showLinks} onChange={setShowLinks} label="Show link quality" />
@@ -82,6 +92,7 @@ export function MapPage() {
             {showLinks && <span className="inline-flex items-center gap-1.5">links: {[[5, "5 dB or better"], [0, "0 to 5"], [-5, "-5 to 0"], [-10, "-10 to -5"], [-15, "weaker"]].map(([v, l]) => <span key={String(v)} className="inline-flex items-center gap-1"><span className="inline-block h-1 w-4 rounded" style={{ background: snrColor(Number(v)) }} />{l}</span>)}</span>}
             {showLinks && linkData.data && !linkData.data.us && <span className="text-amber-text">this radio has no known position, so no links can be drawn</span>}
             <span>{shown.length} on the map{placeless.length ? `, ${placeless.length} with no known position` : ""}</span>
+            {hiddenOld > 0 && <span>{hiddenOld} older device{hiddenOld === 1 ? "" : "s"} hidden · <button type="button" className="underline" onClick={() => pickWithin("any")}>show them</button></span>}
           </div>
           {sel && (
             <Card className="mt-3" as="div">

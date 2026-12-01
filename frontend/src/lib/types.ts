@@ -16,7 +16,7 @@ export interface Settings {
   source_tag: boolean;
   modelfile_prompt: string; modelfile_model: string; modelfile_base: string;
   allowed_hosts: string[];
-  spam_guard: boolean; spam_strikes: number; spam_window_s: number; spam_timeout_min: number; spam_warn: boolean;
+  spam_guard: boolean; spam_lift_notice: boolean; spam_strikes: number; spam_window_s: number; spam_timeout_min: number; spam_warn: boolean;
   auto_backup: boolean;
   temperature_unit: "C" | "F";
   map_tiles: boolean;

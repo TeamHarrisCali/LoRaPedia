@@ -5,6 +5,20 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.9.0-beta.2] - 2026-12-01
+
+A test version for the beta channel, from a test with two devices flooding the node. Compose file unchanged.
+
+### Added
+- **The sender is told when a timeout is over.** One direct message ("Timeout over. You can ask again, one question at a time.") when the time runs out, by a timer, even if they stay
+  quiet, and also when you lift the timeout from the Limits page. Limits → Spam guard can turn it off. Until then, as before, every question, command and mesh question from that node is
+  dropped, and anything it had waiting is discarded.
+- **A log you can read.** The app's own log lines were invisible (Python shows only warnings by default), so `docker compose logs` showed almost nothing during the test. It now shows, at
+  INFO: each message and what was decided (answered, queued, delayed, rate limited, timeout), each spam strike and timeout, every part sent (try number, hop limit, packet id), every
+  acknowledgement or failure the radio reports, and each answer (parts, time, library / AI memory / not found). Never what anyone asked or answered. `LORAPEDIA_LOG_LEVEL` changes it.
+- **Old devices are hidden on the map by default**: the map shows nodes heard in the last 7 days; the "Heard within" list gained 30 days and 6 hours, your choice is remembered in the
+  browser, and the map says how many older devices are hidden, with a link to show them.
+
 ## [0.9.0-beta.1] - 2026-12-01
 
 A test version for the beta channel: **retries for parts of a split answer that nobody acknowledged.** Compose file unchanged.

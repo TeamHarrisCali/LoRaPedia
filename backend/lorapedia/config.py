@@ -99,6 +99,7 @@ class Settings(BaseModel):
     spam_window_s: int = Field(60, ge=10, le=3600)
     spam_timeout_min: int = Field(10, ge=1, le=1440)
     spam_warn: bool = True
+    spam_lift_notice: bool = True  # tell the sender when the timeout is over (once, by direct message)
     rate_limit_queries: int = Field(1, ge=0)
     rate_limit_window_s: int = Field(60, ge=1)
     queue_max: int = Field(20, ge=1)

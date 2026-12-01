@@ -85,6 +85,7 @@ export function Limits() {
               <Field label="Timeout length (minutes)" htmlFor="sg-m" help="Then: one notice, and no answers, not even to ?ping, until it ends."><input id="sg-m" type="number" min={1} max={1440} className="field" value={draft.spam_timeout_min} onChange={(e) => set({ spam_timeout_min: Math.max(1, Math.min(1440, Math.round(Number(e.target.value)) || 10)) })} /></Field>
             </div>
             <Toggle checked={draft.spam_warn} onChange={(v) => set({ spam_warn: v })} label='Say "Slow down" on the first one' />
+            <Toggle checked={draft.spam_lift_notice} onChange={(v) => set({ spam_lift_notice: v })} label="Tell the sender when the timeout is over" help="One direct message when the time runs out (or when you lift it here). Until then every question and command from that node is dropped." />
           </>
         )}
       </Card>

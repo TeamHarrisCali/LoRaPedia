@@ -1,11 +1,13 @@
 """The spam guard: a message that arrives before its sender's timer ran out is a strike; "Slow down" first, then a timeout with one notice and silence."""
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 
 from lorapedia.api import create_app
 from lorapedia.config import Settings
 from lorapedia.embed import HashEmbedder
-from lorapedia.engine import SPAM_WARNING, TIMEOUT_NOTICE, Engine
+from lorapedia.engine import LIFT_NOTICE, SPAM_WARNING, TIMEOUT_NOTICE, Engine
 from lorapedia.llm.base import MockLLM
 from lorapedia.radio.base import Packet
 from lorapedia.radio.simulator import SimulatorRadio
@@ -264,3 +266,99 @@ async def test_after_a_short_timeout_the_sender_is_not_held_back_by_slots_reserv
     await flood(eng, 7)
     eng.t[0] += 61
     assert (await send(eng, "what is a quasar?"))[0] == "queued"  # immediately, not "delayed" behind the old reservations
+
+
+# ---- the sender is told when the timeout is over -----------------------------------------------------------------------------------------------
+
+
+def make_timed(**settings):
+    """An engine whose sleep moves its clock: the timer that announces the end of a timeout then fires as soon as the loop runs it."""
+    s = Settings(send_delay_s=0, **settings)
+    t = [1000.0]
+    slept = []
+
+    async def nap(d):
+        slept.append(d)
+        t[0] += d
+
+    eng = Engine(settings=lambda: s, radio=SimulatorRadio(), llm=MockLLM(), retriever=DemoRetriever(), store=Store(), clock=lambda: t[0], sleep=nap)
+    eng.t, eng.slept = t, slept
+    return eng
+
+
+async def drain_to(eng):
+    out = []
+    while not eng.queue.empty():
+        before = len(eng.radio.sent)
+        await eng.process(eng.queue.get_nowait())
+        out += [(m.to, m.text) for m in eng.radio.sent[before:]]
+    return out
+
+
+async def settle():
+    for _ in range(10):
+        await asyncio.sleep(0)
+
+
+async def test_a_quiet_sender_is_told_when_the_timeout_is_over_by_a_timer():
+    eng = make_timed()
+    await flood(eng, 7)                       # the timeout starts (its notice and the silence after it are checked elsewhere)
+    eng.t[0] = 1000.0                          # the flood ran on the engine's clock without time passing
+    await settle()                             # the timer sleeps for the timeout (plus a second), which moves the clock past its end
+    assert eng.slept and eng.slept[-1] == 10 * 60 + 1
+    sent = await drain_to(eng)
+    assert sent == [(A, LIFT_NOTICE)] and eng.timeouts() == []
+    assert (await send(eng, "?ping"))[0] == "command"   # and they may ask again
+
+
+async def test_the_notice_is_sent_once_to_the_one_who_was_on_timeout():
+    eng = make_timed()
+    await flood(eng, 7)
+    await flood(eng, 1, sender=B)
+    await settle()
+    sent = await drain_to(eng)
+    assert [t for t in sent if t[1] == LIFT_NOTICE] == [(A, LIFT_NOTICE)]
+    eng._lift_expired()
+    assert await drain_to(eng) == []              # nothing more, however often it is looked at
+
+
+async def test_the_notice_can_be_switched_off():
+    eng = make_timed(spam_lift_notice=False)
+    await flood(eng, 7)
+    await settle()
+    assert all(text != LIFT_NOTICE for _, text in await drain_to(eng)) and eng.timeouts() == []
+
+
+async def test_an_operator_lifting_the_timeout_tells_the_sender_too():
+    eng = make()
+    await flood(eng, 7)
+    assert eng.clear_timeout(A) is True
+    assert await drain_to(eng) == [(A, LIFT_NOTICE)]
+    assert eng.clear_timeout(A) is False and await drain_to(eng) == []   # not on a timeout any more: nothing to announce
+
+
+async def test_a_sender_who_is_not_on_timeout_is_never_told_one_is_over():
+    eng = make()
+    assert eng.clear_timeout(A) is False and eng.queue.empty()
+
+
+async def test_everything_is_dropped_until_the_timeout_is_over_then_the_notice_comes_first():
+    eng = make()
+    await flood(eng, 7)
+    for text in ("what is a quasar?", "?ping", "?help", "how many nodes are around?"):
+        assert await send(eng, text) == ("timeout", [])      # questions, commands and mesh questions: all dropped, none answered
+    eng.t[0] += 10 * 60 + 1
+    outcome, replies = await send(eng, "?ping")
+    assert outcome == "command" and replies[0] == LIFT_NOTICE and len(replies) == 2
+
+
+async def test_a_second_timeout_is_not_cut_short_by_the_first_ones_timer():
+    eng = make()
+    await flood(eng, 7)
+    eng.clear_timeout(A)
+    await drain_to(eng)
+    eng.t[0] += 120
+    await flood(eng, 7)                         # a fresh burst, a fresh timeout
+    eng.t[0] += 480                             # the first timer's moment (600 s after the start) has passed, the second timeout has not
+    eng._lift_expired()
+    assert [t["id"] for t in eng.timeouts()] == [A]

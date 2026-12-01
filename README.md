@@ -444,7 +444,7 @@ are cleaned and placed in marked data blocks, the instructions come after them, 
 refused, and the answer is stripped of links and markup and checked for a leaked prompt (tests: `backend/tests/test_safety.py`). This lowers the risk; it is not a guarantee.
 
 **Spam:** a sender whose messages arrive faster than the rate limit gets a "Slow down"; five such messages in a minute put them on a 10 minute **timeout** (one notice, then silence,
-commands included). Limits → Spam guard sets the numbers and Limits → On timeout lists who is on one.
+commands included; everything they send is dropped until it is over, and they get one "Timeout over" message when it is, unless you turn that off). Limits → Spam guard sets the numbers and Limits → On timeout lists who is on one.
 
 ## Troubleshooting
 

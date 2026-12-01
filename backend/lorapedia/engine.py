@@ -44,6 +44,7 @@ SEARCH_SYSTEM = (
 SEARCH_EXAMPLE = "Example: I broke my arm, what do I do? -> fracture broken bone first aid splint treatment"
 SPAM_WARNING = "Slow down. One question at a time, please."
 TIMEOUT_NOTICE = "Too many messages. Try again later, you're on timeout."
+LIFT_NOTICE = "Timeout over. You can ask again, one question at a time."
 SOURCE_TITLE_BYTES = 20  # the longest article title put in a reply's source tag
 MORE_HINT = " ?more"
 CHUNK_CHARS = 700  # per-chunk context cap so small models stay fast
@@ -118,6 +119,8 @@ class Engine:
         self._strikes: dict[str, deque[float]] = {}  # per sender: when each "probable spam" message arrived (inside the window)
         self._timeouts: dict[str, float] = {}  # per sender: when the timeout ends (this engine's clock)
         self._warned: set[str] = set()  # told "Slow down" in the current burst
+        self._timeout_packets: dict[str, Packet] = {}  # per sender on a timeout: the message that started it (where the "timeout over" notice is addressed)
+        self._lift_tasks: set[asyncio.Task] = set()  # the timers that announce the end of each timeout
         self._cmd_hits: dict[str, deque[float]] = {}
         self._last_sources: dict[str, list[str]] = {}  # the articles behind each sender's last answer, for "?source" (RAM only, newest 200 senders)
 
@@ -130,6 +133,12 @@ class Engine:
 
     async def submit(self, packet: Packet) -> str:
         """Filter, rate-limit and enqueue. Returns the outcome (handy for tests/UI)."""
+        outcome = await self._submit(packet)
+        if packet.is_dm and outcome != "ignored":  # who and what was decided, never the text
+            log.info("message from %s: %s (%d waiting)", packet.sender_id, outcome, self.pending_count)
+        return outcome
+
+    async def _submit(self, packet: Packet) -> str:
         s = self._settings()
         if not packet.is_dm:
             return "ignored"  # LoRaPedia never answers in a public channel; only a direct message can be a question
@@ -199,15 +208,28 @@ class Engine:
     # ---- spam guard ---------------------------------------------------------------------
 
     def _on_timeout(self, node: str) -> bool:
-        until = self._timeouts.get(node)
-        if until is None:
-            return False
-        if self._clock() >= until:
-            self._timeouts.pop(node, None)
-            self._strikes.pop(node, None)
-            self._warned.discard(node)
-            return False
-        return True
+        self._lift_expired()
+        return node in self._timeouts
+
+    def _lift_expired(self) -> None:
+        """End every timeout whose time is up (and tell its sender). Called by the timers and whenever timeouts are looked at."""
+        now = self._clock()
+        for node, until in list(self._timeouts.items()):
+            if now >= until:
+                self._end_timeout(node, "it ran out")
+
+    def _end_timeout(self, node: str, why: str) -> None:
+        self._timeouts.pop(node, None)
+        self._strikes.pop(node, None)
+        self._warned.discard(node)
+        packet = self._timeout_packets.pop(node, None)
+        log.info("spam guard: the timeout of %s is over (%s)", node, why)
+        if packet is not None and self._settings().spam_lift_notice:
+            self.queue.put_nowait(Job(packet, reply=LIFT_NOTICE))  # one direct message, so they know they may ask again
+
+    async def _lift_later(self, seconds: float) -> None:
+        await self._sleep(seconds + 1)
+        self._lift_expired()
 
     def _spam(self, packet: Packet, s: Settings) -> str | None:
         """A message arrived before its sender's timer ran out: record a strike. Returns "timeout" (the sender was just put on a timeout, one notice queued),
@@ -221,6 +243,7 @@ class Engine:
         if not q:
             self._warned.discard(node)
         q.append(now)
+        log.info("spam guard: %s sent a message before its timer ran out (%d of %d in %ds)", node, len(q), s.spam_strikes, s.spam_window_s)
         if len(q) >= s.spam_strikes:
             self._timeouts[node] = now + s.spam_timeout_min * 60
             q.clear()
@@ -228,6 +251,13 @@ class Engine:
             self.limiter.clear(node)  # whatever was waiting its turn is dropped when its time comes (see _release and process)
             self.queue.put_nowait(Job(packet, reply=TIMEOUT_NOTICE))
             log.info("spam guard: %s is on a timeout for %d minutes", node, s.spam_timeout_min)
+            self._timeout_packets[node] = packet
+            try:  # a timer, so the sender hears when it is over even if they stay quiet
+                task = asyncio.get_running_loop().create_task(self._lift_later(s.spam_timeout_min * 60))
+                self._lift_tasks.add(task)
+                task.add_done_callback(self._lift_tasks.discard)
+            except RuntimeError:
+                pass  # no running loop (a plain unit test): the next look at the timeouts lifts it
             return "timeout"
         if s.spam_warn and node not in self._warned:
             self._warned.add(node)
@@ -253,7 +283,8 @@ class Engine:
 
     def clear_timeout(self, node: str) -> bool:
         was = node in self._timeouts
-        self._timeouts.pop(node, None)
+        if was:
+            self._end_timeout(node, "lifted by the operator")
         self._strikes.pop(node, None)
         self._warned.discard(node)
         return was
@@ -364,6 +395,8 @@ class Engine:
         parts, chunks, prompt, compressed = gen.parts, gen.chunks, gen.prompt, gen.compressed
 
         packet_ids = await self._send(job.packet, parts, s)
+        log.info("answered %s: %d part%s, %.1fs (%s)", job.packet.sender_id, len(parts), "" if len(parts) == 1 else "s", self._clock() - started,
+                 "from the mesh data" if gen.mesh else "AI memory" if gen.fallback else "from the library" if gen.found else "not found")
         self._remember_sources(job.packet.sender_id, gen.sources if gen.found and not gen.fallback and not gen.mesh else [])
         if gen.found and not gen.fallback and not gen.mesh:
             # Only what the library answered: a mesh answer holds strangers' names, a guess is the least reliable thing we say.
@@ -585,6 +618,7 @@ class Engine:
             while True:
                 hop = min(7, s.hop_limit + attempt * s.retry_hop_step)  # each try reaches a little further through the mesh
                 packet_id = await radio.send_text(part, to, packet.channel, hop)
+                log.info("sent part %d of %d to %s (try %d, hop limit %d, packet %s)", i + 1, len(send_now), to, attempt + 1, hop, packet_id)
                 if previous is not None:
                     ids.remove(previous)
                     self.store.delivery_forget(previous)  # the Live Feed shows the part, not each try
@@ -613,6 +647,7 @@ class Engine:
     def delivery_changed(self, packet_id: int, state: str) -> None:
         """The radio told us what became of a message we sent (called from the event loop): wakes whatever is waiting to send the next part."""
         self._ack_states[packet_id] = state
+        log.info("packet %d: %s", packet_id, state)
         event = self._ack_events.get(packet_id)
         if event and state in ("delivered", "failed"):
             event.set()
