@@ -5,6 +5,25 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
+**Safer, smarter and easier to run.** This is [0.9.0-beta.3] promoted to stable. It carries everything from [0.7.0-beta.1], [0.8.0-beta.1], [0.9.0-beta.1], [0.9.0-beta.2] and
+[0.9.0-beta.3], described in full in the sections below. In short:
+
+- **Better answers.** Questions asked the way people talk now find the right article (search words from the model, or fixed rules for about two dozen common emergencies such as "I broke
+  my arm"); when the library has nothing, the AI answers from memory, labelled as a guess, also while indexing. Answers end with a source tag and `?source` lists the articles. Weather and
+  environment questions ("how's the weather?") come from the nodes' own sensors.
+- **Reliable delivery.** A split answer waits for each part to be delivered before sending the next, and an unacknowledged part is sent again (2 more times by default, one relay further each
+  time). A failure to a node heard at an overloading signal says the radios are probably too close together.
+- **Protection.** A spam guard (a "Slow down", then a timeout with a list, and a "Timeout over" message), prompt-injection defences with an adversarial test suite, and web interface
+  security: security headers, Host and Origin checks, an optional password.
+- **Easier to run.** A one-row top bar, right-click menus for nodes, old devices hidden on the map, a Modelfile prompt setting, a reference-only notice in `?help` and `?about`, and
+  readable logs (`docker compose logs` now shows what the node decided).
+
+Things to know after updating: retries and acknowledgement waits use more airtime and can hold the queue for up to about a minute per unacknowledged part (Radio → Replies sets them);
+the web password, when you set one, is not encrypted over plain http. The compose file is unchanged: update the image from Settings → Updates (or let the node do it). Nodes on the beta
+channel move up to this release by themselves.
+
 ## [0.9.0-beta.3] - 2026-12-01
 
 A test version for the beta channel, from reading the first real logs: **acknowledgements that fail although the device is right next to the radio.** Compose file unchanged.
