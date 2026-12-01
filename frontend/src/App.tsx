@@ -1,4 +1,5 @@
 import { HashRouter, Route, Routes } from "react-router-dom";
+import { AuthGate } from "./components/AuthGate";
 import { Layout } from "./components/Layout";
 import { LiveProvider } from "./lib/live";
 import { SettingsProvider } from "./lib/settings";
@@ -23,6 +24,7 @@ import { Wizard } from "./pages/Wizard";
 export default function App() {
   return (
     <ToastProvider>
+      <AuthGate>
       <SettingsProvider>
         <LiveProvider>
           <HashRouter>
@@ -51,6 +53,7 @@ export default function App() {
           </HashRouter>
         </LiveProvider>
       </SettingsProvider>
+      </AuthGate>
     </ToastProvider>
   );
 }

@@ -29,6 +29,8 @@ class Settings(BaseModel):
     hop_limit: int = Field(3, ge=1, le=7)
     allowlist: list[str] = []  # empty = everyone allowed
     blocklist: list[str] = []
+    # Extra names the web UI may be opened by (the Host check refuses other names with dots; addresses, localhost and .local/.lan names always work).
+    allowed_hosts: list[str] = Field(default_factory=list, max_length=20)
     # Per-node limits (the Limits page): how many questions one node may ask per day, on top of the rate limit. Commands such as ?ping and
     # ?stats do not count. 0 = no limit. A node can have its own number (0 = no limit for that node) in node_daily_limits.
     daily_limit_default: int = Field(0, ge=0, le=1000)
@@ -110,6 +112,18 @@ class Settings(BaseModel):
     temperature: float = Field(0.2, ge=0, le=2)
     max_tokens: int = Field(160, ge=16, le=1024)
     system_prompt: str = DEFAULT_SYSTEM_PROMPT
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def _clean_hosts(cls, v: list[str]) -> list[str]:
+        out = []
+        for h in v:
+            h = h.strip().lower()
+            if h and not re.fullmatch(r"[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?", h):
+                raise ValueError(f"{h!r} is not a host name")
+            if h and h not in out:
+                out.append(h)
+        return out
 
     @field_validator("node_daily_limits")
     @classmethod

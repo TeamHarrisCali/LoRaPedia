@@ -12,6 +12,7 @@ export interface Settings {
   send_delay_s: number;
   ai_fallback: boolean;
   source_tag: boolean;
+  allowed_hosts: string[];
   spam_guard: boolean; spam_strikes: number; spam_window_s: number; spam_timeout_min: number; spam_warn: boolean;
   auto_backup: boolean;
   temperature_unit: "C" | "F";

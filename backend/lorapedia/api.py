@@ -24,6 +24,7 @@ from . import packages
 
 from .backups import MAX_UPLOAD_BYTES, BackupError, BackupService
 from .config import Settings
+from .webguard import MAX_PASSWORD, MIN_PASSWORD, SESSION_COOKIE, Auth, WebGuard, clear_cookie_header, cookie_header, is_loopback
 from .embed import Embedder, HashEmbedder, OllamaEmbedder
 from .engine import Engine
 from .index import Index, Indexer
@@ -291,6 +292,69 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     app.state.wiki_updates = wiki_updates
     app.state.mesh, app.state.mesh_store = mesh, mesh_store
     app.state.tiles = tiles  # a test swaps in one with a fake network
+    auth = app.state.auth = Auth(store)
+    app.add_middleware(WebGuard, auth=auth, extra_hosts=lambda: settings().allowed_hosts)  # headers, Host and Origin checks, the optional password
+
+    # ---- the optional password ----------------------------------------------------------
+
+    class LoginBody(BaseModel):
+        password: str = ""
+
+    class PasswordBody(BaseModel):
+        current: str = ""
+        new: str = ""
+
+    def secure(request: Request) -> bool:
+        return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+
+    def who(request: Request) -> str:
+        return request.client.host if request.client else "?"
+
+    def check_wait(request: Request) -> None:
+        wait = auth.wait(who(request))
+        if wait:
+            raise HTTPException(429, f"Too many wrong passwords. Try again in {wait} seconds.", headers={"Retry-After": str(wait)})
+
+    @app.get("/api/auth/status")
+    async def auth_status(request: Request):
+        # "exposed": this page was opened by a name other than localhost, so other devices can reach it: worth a warning when there is no password.
+        return {"required": auth.required, "authenticated": auth.valid(request.cookies.get(SESSION_COOKIE)),
+                "exposed": not is_loopback(request.headers.get("host", ""))}
+
+    @app.post("/api/auth/login")
+    async def auth_login(body: LoginBody, request: Request, response: Response):
+        check_wait(request)
+        if not auth.required:
+            return {"ok": True}
+        if not await asyncio.to_thread(auth.verify, body.password):
+            auth.note_failure(who(request))
+            raise HTTPException(401, "Wrong password.")
+        auth.note_success(who(request))
+        response.headers.append("set-cookie", cookie_header(auth.start_session(), secure(request)))
+        return {"ok": True}
+
+    @app.post("/api/auth/logout")
+    async def auth_logout(request: Request, response: Response):
+        auth.end_session(request.cookies.get(SESSION_COOKIE))
+        response.headers.append("set-cookie", clear_cookie_header(secure(request)))
+        return {"ok": True}
+
+    @app.put("/api/auth/password")
+    async def auth_password(body: PasswordBody, request: Request, response: Response):
+        """Set, change or (an empty new password) remove the web password. Changing it needs the current one."""
+        if auth.required:
+            check_wait(request)
+            if not await asyncio.to_thread(auth.verify, body.current):
+                auth.note_failure(who(request))
+                raise HTTPException(403, "The current password is wrong.")
+        if body.new and not MIN_PASSWORD <= len(body.new) <= MAX_PASSWORD:
+            raise HTTPException(400, f"Use a password of {MIN_PASSWORD} to {MAX_PASSWORD} characters.")
+        await asyncio.to_thread(auth.set_password, body.new)
+        if body.new:  # everyone else is logged out; the person who set it stays in
+            response.headers.append("set-cookie", cookie_header(auth.start_session(), secure(request)))
+        else:
+            response.headers.append("set-cookie", clear_cookie_header(secure(request)))
+        return {"required": bool(body.new)}
 
     # ---- status / settings --------------------------------------------------------------
 

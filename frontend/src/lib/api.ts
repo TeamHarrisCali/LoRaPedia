@@ -5,6 +5,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Sent on window when the server says "log in first" (the session ended, or the password was set from another device). */
+export const UNAUTHORIZED = "lorapedia-unauthorized";
+
 function describe(body: unknown, status: number): string {
   const detail = (body as { detail?: unknown } | null)?.detail;
   if (typeof detail === "string") return detail;
@@ -27,6 +30,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError("Cannot reach the LoRaPedia server. Is it running?", 0);
   }
   const data = await res.json().catch(() => null);
+  if (res.status === 401 && !path.startsWith("/api/auth/login")) window.dispatchEvent(new Event(UNAUTHORIZED));  // the login screen takes over
   if (!res.ok) throw new ApiError(describe(data, res.status), res.status);
   return data as T;
 }

@@ -6,6 +6,7 @@ import { MessagingCard } from "../components/MessagingCard";
 import { MapTilesCard } from "../components/MapTilesCard";
 import { MeshDataCard } from "../components/MeshDataCard";
 import { RadioConfigCard } from "../components/RadioConfigCard";
+import { SecurityCard } from "../components/SecurityCard";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
 import { UpdatesCard } from "../components/UpdatesCard";
 import { Button, Card, Field, PageHeader, SectionTitle, Toggle } from "../components/ui";
@@ -16,7 +17,7 @@ import { applyTheme, getThemePref, ThemePref } from "../lib/theme";
 import { useToast } from "../lib/toast";
 import { usePoll } from "../lib/usePoll";
 
-const TABS = [{ id: "general", label: "General" }, { id: "mesh", label: "Mesh and radio" }, { id: "updates", label: "Updates and backups" }, { id: "data", label: "Data" }];
+const TABS = [{ id: "general", label: "General" }, { id: "mesh", label: "Mesh and radio" }, { id: "updates", label: "Updates and backups" }, { id: "security", label: "Security" }, { id: "data", label: "Data" }];
 const linkButton = "inline-flex items-center justify-center gap-2 rounded-md border border-line bg-raised px-3.5 py-2 text-sm hover:border-muted";
 
 export function SettingsPage() {
@@ -104,6 +105,10 @@ export function SettingsPage() {
       <TabPanel id="updates" active={tab}>
         <UpdatesCard draft={draft} set={set} />
         <BackupsCard draft={draft} set={set} />
+      </TabPanel>
+
+      <TabPanel id="security" active={tab}>
+        <SecurityCard draft={draft} set={set} />
       </TabPanel>
 
       <TabPanel id="data" active={tab}>
