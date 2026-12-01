@@ -14,6 +14,7 @@ from .config import Settings
 from .llm.base import LLM
 from .memory import ConversationMemory, is_follow_up
 from .meshask import MeshAsker
+from .quickwords import quick_words
 from .radio.base import Packet, Radio
 from .ratelimit import RateLimiter
 from .retrieval.base import Retriever
@@ -414,8 +415,11 @@ class Engine:
             chunks, searched = better, words
             return True
 
-        if s.query_rewrite and self._weak(chunks):  # conversational questions rarely share words with the right article
-            await look_again()
+        quick = quick_words(question) if s.query_rewrite else ""
+        if s.query_rewrite and (quick or self._weak(chunks)):  # conversational questions rarely share words with the right article
+            changed = await look_again()
+            if quick and not changed and self._weak(chunks):
+                chunks = []  # an emergency the library has no article for: passages that share one word ("arm") must not be dressed up as the answer
 
         async def answer() -> tuple[str, str, bool]:
             prompt = self._build_prompt(question, chunks, limit, budget, history)
@@ -505,7 +509,11 @@ class Engine:
         return bool(covers) and max(covers) < 0.5
 
     async def _search_words(self, question: str, s: Settings) -> str:
-        """A few encyclopedia search words for the question, from the model; \"\" if it has none (or the model is down). Only ever used as a search."""
+        """A few encyclopedia search words for the question; \"\" if there are none. Common emergencies come from fixed rules (`quickwords.py`: safety-tuned
+        small models often refuse exactly those questions), everything else from the model. Only ever used as a search."""
+        quick = quick_words(question)
+        if quick:
+            return quick
         marker = safety.new_marker()
         user = f"{safety.SANDBOX_NOTE}\n\n{safety.wrap('QUESTION', safety.neutralize(question, safety.MAX_QUESTION_CHARS), marker)}\n\n{SEARCH_EXAMPLE}\nSearch words:"
         try:

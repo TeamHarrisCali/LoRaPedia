@@ -269,7 +269,10 @@ could post, so leave it off unless only you can reach it.
 
 **Finding the best fit.** People do not ask the way articles are titled: "I broke my arm, what do I do?" has almost nothing in common with *Fracture* or *First aid*. When the
 first search finds little, or the model says the passages do not help, LoRaPedia asks the model for a few encyclopedia search words (here something like "fracture broken bone first aid
-splint treatment"), searches again and answers from what that finds, with the usual `[src:...]` tag. This costs one short extra model call, only when needed, and can be turned off under
+splint treatment"), searches again and answers from what that finds, with the usual `[src:...]` tag. For about two dozen common emergencies (broken bones, choking, bleeding, burns,
+poisoning, not breathing, heart attack, stroke, snakebite, allergies, cold, heat, seizures, sprains, infection, childbirth, clean water, fire) those words come from fixed rules
+(`backend/lorapedia/quickwords.py`) and are used even when the first search looked fine, because small safety-tuned models often refuse to suggest search words for exactly those
+questions; the rules only choose what to search for, never what to say. If the library has no such article, the answer is the labelled AI guess, never a loosely related passage. This costs one short extra model call, only when needed, and can be turned off under
 *Settings → Answers*. The Try-it box on the Model page shows the words it used.
 
 **When Wikipedia has nothing.** If, even after that second look, a question matches no article, LoRaPedia does not just say "not found". It asks the language model to answer **from its own memory**, and the reply

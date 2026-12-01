@@ -85,6 +85,9 @@ What the project does about it:
   with `[AI memory - may be wrong]`. That label is added by the code, not by the model, so the model cannot leave it out. The instructions for
   these guesses say to answer "I don't know" when unsure, and to give only basic information and refer to a professional for medical, legal,
   electrical or other safety-critical questions.
+- **Emergency questions are searched with fixed words.** For about two dozen common emergencies the search words come from hand-written rules (`quickwords.py`), so the library's
+  first-aid articles are found without depending on a model that may refuse. The rules are not a medical review: they only choose what to look up, and what is said still comes from
+  the retrieved article or the labelled guess. They can misfire on unrelated sentences ("how do I burn a CD" also searches for burn first aid).
 - **The operator can check.** The Live Feed shows each answer's sources, the retrieved passages and the exact prompt, and whether the reply
   was delivered, so a wrong answer can be traced and the question deleted.
 - Follow-up memory keeps only answers that came from the library, never guesses or mesh lookups.

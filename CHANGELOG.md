@@ -11,8 +11,11 @@ A test version for the beta channel: **a better search for everyday questions, a
 
 ### Changed
 - **Questions asked the way people talk now find the right article.** "I broke my arm, what do I do?" shares almost no words with the *Fracture* or *First aid* articles. When the
-  first search finds little (nothing, or only passages that share under half the question's words), or the model says the passages do not help, LoRaPedia asks the model for a few
-  encyclopedia search words ("fracture broken bone first aid splint treatment"), searches again, and answers from what that finds. It happens at most once per question, costs one short
+  first search finds little (nothing, or only passages that share under half the question's words), or the model says the passages do not help, LoRaPedia gets a few
+  encyclopedia search words ("fracture broken bone first aid splint treatment"), searches again, and answers from what that finds. For about two dozen common emergencies and survival
+  questions (broken bones, choking, bleeding, burns, poisoning, not breathing, heart attack, stroke, snakebite, allergic reactions, cold, heat, seizures, sprains, infection, childbirth,
+  clean water, fire) the words come from fixed rules (`quickwords.py`), used even when the first search found something that looks fine, because safety-tuned small models such as
+  llama3.2:3b refuse exactly those questions when asked for search words (tested). Anything else asks the model. It happens at most once per question, costs one short
   model call and only when needed; a question that is already found well costs nothing extra. Settings → Answers → "Look again with better search words" turns it off, and the Try-it box
   on the Model page shows the words used. The search words only ever go to the search: they are cleaned and never used as instructions.
 - **The AI's own answer now also comes while the library is still being indexed** (it used to say "Not found yet" then), after that second look found nothing. It is still marked
