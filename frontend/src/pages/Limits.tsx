@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useNodeMenu } from "../lib/nodeMenu";
 import { NodePicker } from "../components/NodePicker";
 import { Pager } from "../components/Pager";
 import { SaveBar } from "../components/SaveBar";
@@ -21,7 +23,9 @@ export function Limits() {
   const { draft, set, dirty, save, discard } = useDraft();
   const data = usePoll(() => api.get<LimitsData>("/api/limits"), 15000);
   const [tab, setTab] = useState(() => rememberedTab("limits", "all", TABS.map((t) => t.id)));
-  const [q, setQ] = useState("");
+  const [params] = useSearchParams();
+  const nodeMenu = useNodeMenu();
+  const [q, setQ] = useState(() => params.get("node") ?? "");  // "Limits for this node" from a right-click menu
   const [extra, setExtra] = useState<string[]>([]);
   const [adding, setAdding] = useState("");
 
@@ -116,7 +120,12 @@ export function Limits() {
                       const cap = n.custom_cap ?? defaultCap;
                       const full = cap > 0 && n.asked_today >= cap;
                       return (
-                        <tr key={n.id} className="border-t border-line align-middle">
+                        <tr key={n.id} className="border-t border-line align-middle" onContextMenu={(e) => nodeMenu(e, { id: n.id, name: n.name }, {
+                          onBlock: (block) => set({ blocklist: flip(draft.blocklist, n.id, block) }),
+                          extra: [
+                            { label: n.allowed ? "Stop allowing this node (then Save)" : "Allow this node (then Save)", onSelect: () => set({ allowlist: flip(draft.allowlist, n.id, !n.allowed) }) },
+                            ...(n.timeout_left !== null ? [{ label: "Lift the timeout", onSelect: () => void liftTimeout(n.id) }] : []),
+                          ] })}>
                           <td className="py-2 pr-3"><span className="font-medium">{n.name}</span>{n.timeout_left !== null && <span className="block text-xs text-amber-text">On timeout, {Math.floor(n.timeout_left / 60)}:{String(n.timeout_left % 60).padStart(2, "0")} left <button type="button" className="ml-1 underline" onClick={() => void liftTimeout(n.id)}>Lift it</button></span>}{n.timeout_left === null && n.strikes > 0 && <span className="block text-xs text-amber-text">{n.strikes} probable spam message{n.strikes === 1 ? "" : "s"} just now</span>}<span className="block font-mono text-xs text-muted">{n.id}{n.last_asked ? ` · asked ${timeAgo(n.last_asked)}` : n.last_heard ? ` · heard ${timeAgo(n.last_heard)}` : ""}</span></td>
                           <td className="pr-3"><span className={full ? "font-semibold text-amber-text" : ""}>{n.asked_today}{cap > 0 ? ` of ${cap}` : ""}</span>{full && <> <Badge tone="amber">limit reached</Badge></>}<span className="block text-xs text-muted">{n.asked_total} in all</span></td>
                           <td className="pr-3"><input aria-label={`Own daily limit for ${n.name}`} type="number" min={0} max={1000} className="field w-24" placeholder={defaultCap > 0 ? String(defaultCap) : "none"} value={n.custom_cap ?? ""} onChange={(e) => setOwn(n.id, e.target.value)} /></td>

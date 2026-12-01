@@ -2,7 +2,7 @@ import { NodePicker } from "../components/NodePicker";
 import { Pager } from "../components/Pager";
 import { usePaged } from "../lib/usePaged";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { MeshMap, type MapNode, type MapRoute } from "../components/MeshMap";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
@@ -69,7 +69,8 @@ export function Traceroute() {
   const { settings } = useSettings();
   const data = usePoll(() => api.get<MeshNodes>("/api/mesh/nodes"), 15000);
   const history = usePoll(() => api.get<{ traceroutes: TraceRow[] }>("/api/mesh/traceroutes?limit=30"), 20000);
-  const [target, setTarget] = useState("");
+  const [params] = useSearchParams();
+  const [target, setTarget] = useState(() => params.get("node") ?? "");  // "Trace the route" from a right-click menu
   const [hops, setHops] = useState(3);
   const [confirm, setConfirm] = useState(false);
   const [running, setRunning] = useState<{ id: number; simulated: boolean; since: number } | null>(null);

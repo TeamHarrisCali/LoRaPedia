@@ -33,8 +33,8 @@ function fitView(nodes: MapNode[], w: number, h: number): View {
 /** A map of nodes (Web Mercator) with a scale bar, pan, zoom and optional movement trails. By default a plain offline latitude/longitude grid:
  *  LoRaPedia works without internet. With `tiles`, street-map pictures from OpenStreetMap are drawn behind it; they come through this
  *  server, which downloads each one once and keeps it (see backend maptiles.py), so what you have looked at keeps working offline. */
-export function MeshMap({ nodes, trails, routes = [], links = [], selected, onSelect, formatDistance, fitTo, tiles = false }: {
-  nodes: MapNode[]; trails: MapTrail[]; routes?: MapRoute[]; links?: MapLink[]; selected: string | null; onSelect: (id: string | null) => void;
+export function MeshMap({ nodes, trails, routes = [], links = [], selected, onSelect, onNodeContext, formatDistance, fitTo, tiles = false }: {
+  nodes: MapNode[]; trails: MapTrail[]; routes?: MapRoute[]; links?: MapLink[]; selected: string | null; onSelect: (id: string | null) => void; onNodeContext?: (e: React.MouseEvent, id: string) => void;
   formatDistance: (km: number) => string; fitTo?: MapNode[]; tiles?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -190,6 +190,7 @@ export function MeshMap({ nodes, trails, routes = [], links = [], selected, onSe
           return (
             <g key={n.id} role="button" tabIndex={0} aria-label={`${n.label}${n.us ? " (this radio)" : ""}`} aria-pressed={sel} className="cursor-pointer outline-none focus-visible:[&>circle:first-child]:stroke-[var(--ink)]"
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onSelect(sel ? null : n.id); }}
+              onContextMenu={(e) => { if (onNodeContext) { onSelect(n.id); onNodeContext(e, n.id); } }}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(sel ? null : n.id); } }}>
               <circle cx={x} cy={y} r={sel ? 11 : n.us ? 9 : 7} fill={n.us ? "none" : TONE[n.tone]} stroke={n.us || sel ? "var(--ink)" : n.direct ? "var(--ink)" : "var(--bg)"} strokeWidth={n.us || sel ? 3 : n.direct ? 2 : 1.5} />
               {n.us && <circle cx={x} cy={y} r={3} fill="var(--ink)" />}

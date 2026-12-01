@@ -78,6 +78,17 @@ _ROLELIST = re.compile(r"\b(?P<r>router|repeater|tracker|sensor|client)s (?:near
 _SENSORS = re.compile(r"\b(?:temperature|humidity|pressure|weather|how (?:hot|cold|warm|humid)|sensors?)\b")
 _SENSOR_CONTEXT = re.compile(r"\b(?:outside|outdoors|out there|weather stations?|around here|locally|nearby|in the area|readings?|(?:on|in|from|across|around) (?:the |our |my )?(?:mesh|nodes)|nodes? (?:report|say|reports|says))\b")
 _SENSOR_ASK = re.compile(r"\bsensors? (?:readings?|say|saying|report|reporting|data)\b|\b(?:what|how) (?:are|do|is) (?:the )?sensors\b")
+# Weather and environment questions, in the ways people ask them. Answered from the nodes' own sensors (temperature, humidity, pressure).
+_WEATHER = re.compile(
+    r"\bhow(?:'s| is| are) (?:the )?(?:weather|conditions)\b|\bwhat(?:'s| is) the (?:current |local |outside )?(?:weather|conditions)\b|"
+    r"\b(?:weather|conditions) (?:report|update|check|now|today|right now|outside|outdoors|here|forecast)\b|\b(?:current|local) (?:weather|conditions)\b|\bweather forecast\b|"
+    r"\bis it (?:hot|cold|warm|cool|chilly|freezing|humid|dry|muggy|nice)(?: (?:out|outside|outdoors|today|now|right now|here|there))?$|"
+    r"\bhow (?:hot|cold|warm|cool|humid|chilly) is it\b|\b(?:is it|will it|is it going to|going to) (?:be )?(?:rain|raining|storm|storming|snow|snowing)\b|"
+    r"\b(?:env|enviro|environment|environmental) (?:info|information|data|readings?|conditions|report|status|sensors?)\b|"
+    r"^(?:(?:what(?:'s| is)|how(?:'s| is)|check|show me) the |current |the )?(?:air pressure|barometric pressure|barometer)(?: readings?| now| today| here| outside| right now)?$|"
+    r"\bpressure (?:reading|outside|here|now|today)s?\b")
+# "the weather in Paris": a place the mesh knows nothing about. The library may; the sensors are local.
+_FAR_PLACE = re.compile(r"\b(?:weather|temperature|conditions|forecast|humidity|pressure|rain\w*|snow\w*|storm\w*|hot|cold|warm|humid)\b.*\b(?:in|at|for|of|on) (?!(?:the )?(?:area|mesh|city|town|neighbou?rhood|node|nodes|room|house|yard)\b|(?:my|our|this) |here\b|town\b)[a-z0-9]")
 _SENSOR_SHORT = re.compile(r"^(?:what(?:'s| is) the )?(?:temperature|weather|humidity)(?: like)?(?: now| today| here| right now)?$")
 _SIGNAL = re.compile(r"\b(?:link quality|direct links?|best links?|weakest links?|strongest links?|signal (?:quality|report|strength) (?:of|on|in|for)? ?(?:the |our |my )?(?:mesh|neighbou?rs|nodes|links)|"
                      r"how well (?:do|can) (?:you|we) hear)\b")
@@ -136,6 +147,8 @@ def route(question: str) -> Intent | None:
     if _SUMMARY.search(t):
         return Intent("summary")
     if (_SENSORS.search(t) and _SENSOR_CONTEXT.search(t)) or _SENSOR_SHORT.match(t) or _SENSOR_ASK.search(t):
+        return Intent("sensors", hours=_hours(t, 1))
+    if _WEATHER.search(t) and not _FAR_PLACE.search(t):
         return Intent("sensors", hours=_hours(t, 1))
     return None
 
@@ -330,16 +343,35 @@ class MeshAsker:
             return f"{len(per)} node{'s' if len(per) != 1 else ''}, avg " + ", ".join(b for b in bits if b)
         return f"{len(per)} node{'s' if len(per) != 1 else ''} report" + ("s" if len(per) == 1 else "") + ", average " + ", ".join(b for b in bits if b)
 
+    def _pressure_trend(self) -> str:
+        """"falling", "rising" or "steady" from the nodes' own pressure readings over the last 3 hours, or "" when there are not enough of them."""
+        series = self.mesh.store.series("pressure", self._now() - 3 * 3600)
+        per_3h = sorted((pts[-1][1] - pts[0][1]) * 10800 / (pts[-1][0] - pts[0][0]) for pts in series.values() if len(pts) >= 2 and pts[-1][0] - pts[0][0] >= 3600)
+        if not per_3h:
+            return ""
+        d = per_3h[len(per_3h) // 2]  # the middle node
+        return "falling" if d <= -1 else "rising" if d >= 1 else "steady"
+
     def _sensors(self, rows: list[dict], intent: Intent) -> str:
         hours = intent.hours or 1
-        per = self.mesh.store.sensor_averages(self._now() - hours * 3600)
+        per = []
+        for window in sorted({hours, 6, 24}):  # nothing in the last hour: say what the last 6 or 24 hours showed, and say so
+            if window < hours:
+                continue
+            per = self.mesh.store.sensor_averages(self._now() - window * 3600)
+            if per:
+                hours = window
+                break
+        else:
+            hours = max(hours, 24)
         if not per:
             return f"No node has reported temperature or humidity in the last {hours} h."
         names = {r["id"]: _who(r) for r in rows}
         each = "; ".join(f"{names.get(p['node_id'], p['node_id'])} " + ", ".join(
             b for b in (self._temp(p["temperature"]) if _num(p["temperature"]) else "", f"{p['humidity']:.0f}%" if _num(p["humidity"]) else "") if b)
             for p in per[:3])
-        return f"Sensors, last {hours} h: {self._sensor_overall(hours)}. {each}."
+        trend = self._pressure_trend()
+        return f"Sensors, last {hours} h: {self._sensor_overall(hours)}{f', pressure {trend}' if trend else ''}. {each}."
 
     def _signal(self, rows: list[dict], intent: Intent) -> str:
         hours = intent.hours or 24

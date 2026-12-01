@@ -211,7 +211,7 @@ the *Messages* page (off by default, see below): nothing the AI does, and nothin
 
 **Questions about the mesh**. A question that is about the mesh itself is answered from what the radio has heard, not from
 Wikipedia: "how many nodes are around?", "nearest router", "which node has the lowest battery?", "who was last heard?", "which nodes
-have gone quiet?", "temperature outside", "best links", "when is the mesh busiest?", "what's been happening on the mesh?", "tell me
+have gone quiet?", "how's the weather?" or "temperature outside" (the nodes' own temperature, humidity and pressure, with the pressure trend), "best links", "when is the mesh busiest?", "what's been happening on the mesh?", "tell me
 about node Ridge", "battery history for Ridge", "what time is it?". It is done by a fixed menu of hand-written lookups, and **no language
 model is involved**: a plain-rule router decides whether a question is about the mesh (it needs mesh wording, or a node that really
 exists, so "what is the temperature of the sun" still goes to Wikipedia), a lookup reads `mesh.db`, and the reply is built from
@@ -310,6 +310,11 @@ messages. All of this is adjustable, including switching back to plain "busy, tr
 block nodes, or allow only listed ones, on the Limits page.
 
 ### Finding your way around
+
+**Right-click** a node (in the Nodes list, on the Map, in Messages, on Limits, or the sender of a question in the Live Feed) for its actions: open its page, send it a message, show it on the
+map, trace the route, copy its id or name, see its limits, block or unblock it. On a question row you can also copy the question or the answer. The Menu key or Shift+F10 does the same from the
+keyboard.
+
 
 The **top bar** carries the sections: **Overview** (Dashboard, Live Feed), **Mesh** (Nodes, Map, Messages, Traceroute), **Insights** (Link quality, Telemetry, Trends),
 **Answers** (Knowledge, Model, Limits) and **Radio** (Connection, Radio settings), with **Settings** (and the Setup guide) on the right. The **sidebar** lists the pages of the

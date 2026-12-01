@@ -3,6 +3,7 @@ import { SignalGlyph } from "../components/SignalGlyph";
 import { usePaged } from "../lib/usePaged";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useNodeMenu } from "../lib/nodeMenu";
 import { Sparkline } from "../components/Sparkline";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, Readout, SectionTitle } from "../components/ui";
 import { api, errorText } from "../lib/api";
@@ -100,6 +101,7 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
 export function Nodes() {
   const toast = useToast();
   const nav = useNavigate();
+  const nodeMenu = useNodeMenu();
   const { id } = useParams();
   const data = usePoll(() => api.get<MeshNodes>("/api/mesh/nodes"), 10000);
   const [q, setQ] = useState(""), [filter, setFilter] = useState<Filter>("all"), [busy, setBusy] = useState(false);
@@ -157,7 +159,7 @@ export function Nodes() {
               <ul className="divide-y divide-line rounded-md border border-line bg-surface" aria-label="Nodes">
                 {paged.slice.map((n) => (
                   <li key={n.id}>
-                    <button type="button" aria-current={n.id === id ? "true" : undefined} onClick={() => nav(`/nodes/${encodeURIComponent(n.id)}`)}
+                    <button type="button" aria-current={n.id === id ? "true" : undefined} onClick={() => nav(`/nodes/${encodeURIComponent(n.id)}`)} onContextMenu={(e) => nodeMenu(e, { id: n.id, name: n.display })}
                       className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 p-3 text-left hover:bg-raised ${n.id === id ? "bg-raised" : ""}`}>
                       <span className="min-w-[10rem] flex-1">
                         <span className="block truncate font-medium">{n.display}{n.us && <Badge tone="teal"> this radio</Badge>}</span>

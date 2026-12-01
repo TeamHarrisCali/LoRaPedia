@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useCopy, useNodeMenu } from "../lib/nodeMenu";
 import { clockTime, maxBytes } from "../lib/format";
 import { partsOf } from "../lib/useQueries";
 import type { QueryRow } from "../lib/types";
@@ -10,7 +11,13 @@ import { Badge } from "./ui";
 /** One question/answer exchange. With `expandable`, clicking reveals the passages used and the full prompt. */
 export function QueryItem({ q, expandable = false, onDeleted }: { q: QueryRow; expandable?: boolean; onDeleted?: () => void }) {
   const [open, setOpen] = useState(false);
+  const nodeMenu = useNodeMenu();
+  const copy = useCopy();
   const parts = partsOf(q);
+  const menu = (e: React.MouseEvent) => nodeMenu(e, { id: q.sender_id, name: q.sender_name }, { extra: [
+    { label: "Copy the question", onSelect: () => void copy(q.question, "the question") },
+    { label: "Copy the answer", onSelect: () => void copy(parts.join(" "), "the answer") },
+  ] });
   const bytes = q.bytes ?? maxBytes(parts);
   const ts = q.ts ?? Date.now() / 1000;
 
@@ -47,9 +54,9 @@ export function QueryItem({ q, expandable = false, onDeleted }: { q: QueryRow; e
     </>
   );
 
-  if (!expandable) return <li className="border-b border-line py-3">{body}</li>;
+  if (!expandable) return <li className="border-b border-line py-3" onContextMenu={menu}>{body}</li>;
   return (
-    <li className="border-b border-line">
+    <li className="border-b border-line" onContextMenu={menu}>
       <button className="block w-full py-3 text-left hover:bg-raised/50" aria-expanded={open} onClick={() => setOpen(!open)}>{body}</button>
       {open && (
         <div className="space-y-4 border-t border-line py-4 text-sm">

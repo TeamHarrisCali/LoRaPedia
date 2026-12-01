@@ -16,6 +16,12 @@ A test version for the beta channel, from a test with two devices flooding the n
 - **A log you can read.** The app's own log lines were invisible (Python shows only warnings by default), so `docker compose logs` showed almost nothing during the test. It now shows, at
   INFO: each message and what was decided (answered, queued, delayed, rate limited, timeout), each spam strike and timeout, every part sent (try number, hop limit, packet id), every
   acknowledgement or failure the radio reports, and each answer (parts, time, library / AI memory / not found). Never what anyone asked or answered. `LORAPEDIA_LOG_LEVEL` changes it.
+- **Weather and environment questions come from the nodes' own sensors.** "How's the weather?", "is it cold outside?", "will it rain?", "env info", "air pressure" and more are answered
+  from the temperature, humidity and pressure the nodes report (median of the nodes that reported in the last hour; if none did, the last 6 or 24 hours, and it says which), with the pressure
+  trend over 3 hours ("pressure falling"). No model and no library are asked. Questions about another place ("weather in Paris") and general ones ("what is weather") still go to the library.
+- **Right-click menus.** Right-click (or the Menu key / Shift+F10) a node in the Nodes list, on the Map, in the Messages list, on the Limits page, or the sender of a question in the
+  Live Feed or Recent list: open its page, send it a message, show it on the map, trace the route, copy its id or name, open its limits, block or unblock it (on Limits also allow it, and lift
+  its timeout). A question row can also copy the question or the answer. The menu moves with the arrow keys, closes on Escape, and stays out of the way when text is selected.
 - **Old devices are hidden on the map by default**: the map shows nodes heard in the last 7 days; the "Heard within" list gained 30 days and 6 hours, your choice is remembered in the
   browser, and the map says how many older devices are hidden, with a link to show them.
 

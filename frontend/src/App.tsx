@@ -1,5 +1,6 @@
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { AuthGate } from "./components/AuthGate";
+import { ContextMenuProvider } from "./components/ContextMenu";
 import { Layout } from "./components/Layout";
 import { LiveProvider } from "./lib/live";
 import { SettingsProvider } from "./lib/settings";
@@ -27,6 +28,7 @@ export default function App() {
       <AuthGate>
       <SettingsProvider>
         <LiveProvider>
+          <ContextMenuProvider>
           <HashRouter>
             <Routes>
               <Route element={<Layout />}>
@@ -51,6 +53,7 @@ export default function App() {
               </Route>
             </Routes>
           </HashRouter>
+          </ContextMenuProvider>
         </LiveProvider>
       </SettingsProvider>
       </AuthGate>

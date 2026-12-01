@@ -199,7 +199,7 @@ async def test_sensors_report_each_nodes_own_average_and_admit_when_there_is_not
     out = asker.answer("what's the temperature outside?")
     assert out.startswith("Sensors, last 1 h: 1 node reports, average ") and "Demo Weather Station" in out
     _, empty, _, _ = build()
-    assert empty.answer("what's the temperature outside?") == "No node has reported temperature or humidity in the last 1 h."
+    assert empty.answer("what's the temperature outside?") == "No node has reported temperature or humidity in the last 24 h."  # it looked back as far as a day
 
 
 async def test_signal_lists_best_and_weakest_direct_links():
@@ -510,3 +510,102 @@ def test_the_new_settings_are_validated():
     for bad in (-1, 169):
         with pytest.raises(ValueError):
             Settings(memory_hours=bad)
+
+
+# ---- weather and environment questions, from the nodes' own sensors -------------------------------------------------------------------
+
+
+def env(node, ts, t=None, h=None, p=None, num=0xBBBB0001):
+    metrics = {k: v for k, v in (("temperature", t), ("humidity", h), ("pressure", p)) if v is not None}
+    return Observation(node_id=node, num=num, ts=ts, hops=1, portnum="TELEMETRY_APP", telemetry={"kind": "environment", "metrics": metrics})
+
+
+async def with_readings(*obs):
+    mesh, asker, clock, s = build()
+    for o in obs:
+        mesh.record(o)
+    await mesh.flush()
+    return mesh, asker, clock
+
+
+@pytest.mark.parametrize("question", [
+    "how's the weather", "how is the weather today", "what's the weather", "what's the weather outside", "what is the weather like", "weather report",
+    "weather update", "current conditions", "what's the weather forecast", "is it cold outside", "is it hot", "is it humid out", "how hot is it", "how cold is it outside",
+    "will it rain today", "is it raining", "is it going to rain", "environmental info", "env info", "environment readings", "env data", "air pressure",
+    "what's the barometric pressure", "barometer", "how's the weather here", "what is the weather in the area", "local weather", "how are the conditions outside",
+])
+def test_weather_and_environment_questions_go_to_the_sensors(question):
+    r = route(question)
+    assert r is not None and r.name == "sensors", question
+
+
+@pytest.mark.parametrize("question", [
+    "what is weather", "what causes rain", "how do I measure humidity", "climate of Oklahoma", "what's the weather in Paris", "tell me the weather in Tulsa",
+    "what's the weather on Mars like in winter", "what is the temperature of the sun", "weather forecast for London", "is it raining in Seattle",
+    "what is air pressure", "history of the barometer",
+])
+def test_questions_about_other_places_or_about_weather_in_general_stay_with_the_library(question):
+    r = route(question)
+    assert r is None or r.name != "sensors", question
+
+
+async def test_the_answer_names_the_nodes_and_their_readings():
+    _, asker, clock = await with_readings(env("!bbbb0001", NOW - 300, t=18.0, h=40, p=1013.0), env("!bbbb0002", NOW - 200, t=20.0, h=50, p=1011.0, num=0xBBBB0002))
+    out = asker.answer("how's the weather")
+    assert out.startswith("Sensors, last 1 h: 2 nodes report, average ") and "19" in out and "1012 hPa" in out and "45% humidity" in out
+
+
+async def test_with_nothing_in_the_last_hour_it_looks_back_and_says_how_far():
+    _, asker, clock = await with_readings(env("!bbbb0001", NOW - 4 * 3600, t=18.0, h=40))
+    assert asker.answer("what's the weather outside").startswith("Sensors, last 6 h: ")
+    _, old, _ = await with_readings(env("!bbbb0001", NOW - 20 * 3600, t=18.0, h=40))
+    assert old.answer("is it cold outside").startswith("Sensors, last 24 h: ")
+    _, ancient, _ = await with_readings(env("!bbbb0001", NOW - 40 * 3600, t=18.0, h=40))
+    assert ancient.answer("how's the weather") == "No node has reported temperature or humidity in the last 24 h."
+
+
+async def test_a_question_that_names_an_hour_count_starts_there():
+    _, asker, clock = await with_readings(env("!bbbb0001", NOW - 5 * 3600, t=18.0, h=40))
+    assert asker.answer("what's the temperature outside in the last 12 hours").startswith("Sensors, last 12 h: ")
+
+
+async def test_falling_pressure_is_reported():
+    obs = [env("!bbbb0001", NOW - 3 * 3600 + i * 1800, p=1015.0 - i * 0.6) for i in range(6)] + [env("!bbbb0001", NOW - 60, t=17.0, h=60, p=1012.0)]
+    _, asker, _ = await with_readings(*obs)
+    assert ", pressure falling." in asker.answer("will it rain today") or ", pressure falling" in asker.answer("will it rain today")
+
+
+async def test_rising_and_steady_pressure_are_told_apart_and_too_little_data_says_nothing():
+    rising = [env("!bbbb0001", NOW - 3 * 3600 + i * 1800, t=17.0, p=1008.0 + i * 0.8) for i in range(6)]
+    _, a, _ = await with_readings(*rising)
+    assert "pressure rising" in a.answer("how's the weather")
+    steady = [env("!bbbb0001", NOW - 3 * 3600 + i * 1800, t=17.0, p=1010.0 + (i % 2) * 0.1) for i in range(6)]
+    _, b, _ = await with_readings(*steady)
+    assert "pressure steady" in b.answer("how's the weather")
+    _, c, _ = await with_readings(env("!bbbb0001", NOW - 600, t=17.0, p=1010.0), env("!bbbb0001", NOW - 300, t=17.0, p=1005.0))  # five minutes of data: no trend
+    assert "pressure" not in c.answer("how's the weather").split("hPa", 1)[-1].split(".")[0]
+
+
+async def test_a_weather_question_is_answered_without_asking_the_model_or_the_library():
+    mesh, asker, clock = await with_readings(env("!bbbb0001", NOW - 300, t=18.0, h=40, p=1013.0))
+    from lorapedia.llm.base import MockLLM
+    calls = []
+
+    class Spy(MockLLM):
+        async def generate(self, *a, **k):
+            calls.append(a)
+            return await super().generate(*a, **k)
+
+    s = Settings(send_delay_s=0)
+    eng = Engine(settings=lambda: s, radio=SimulatorRadio(), llm=Spy(), retriever=DemoRetriever([Chunk("Weather", "Weather is the state of the atmosphere.")]), store=Store(), mesh_ask=asker)
+    g = await eng.generate("how's the weather", s)
+    assert g.mesh and g.parts[0].startswith("Sensors, last 1 h") and calls == []
+
+
+async def test_the_pressure_trend_is_the_middle_nodes_not_one_odd_sensor():
+    def line(node, num, start, end):
+        return [env(node, NOW - 3 * 3600 + i * 1800, t=17.0, p=start + (end - start) * i / 5, num=num) for i in range(6)]
+
+    obs = line("!bbbb0001", 0xBBBB0001, 1010.0, 1007.0) + line("!bbbb0002", 0xBBBB0002, 1010.0, 1010.2) + line("!bbbb0003", 0xBBBB0003, 1010.0, 1015.0)
+    _, asker, _ = await with_readings(*obs)
+    assert "pressure steady" in asker.answer("how's the weather")  # one node falling and one rising: the middle one is steady

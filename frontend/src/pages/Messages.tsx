@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNodeMenu } from "../lib/nodeMenu";
 import { DeliveryBadge } from "../components/DeliveryBadge";
 import { NodePicker } from "../components/NodePicker";
 import { Pager } from "../components/Pager";
@@ -161,6 +162,7 @@ export function Messages() {
   const { id } = useParams();
   const nav = useNavigate();
   const live = useLive();
+  const nodeMenu = useNodeMenu();
   const threads = usePoll(() => api.get<MessageThread[]>("/api/messages/threads"), 10000, true, [live.messageTick]);
   const nodes = usePoll(() => api.get<MeshNodes>("/api/mesh/nodes"), 30000);
   const [target, setTarget] = useState("");
@@ -196,7 +198,7 @@ export function Messages() {
             <ul className="space-y-1" aria-label="Conversations">
               {paged.slice.map((t) => (
                 <li key={t.node_id}>
-                  <Link to={`/messages/${encodeURIComponent(t.node_id)}`} aria-current={t.node_id === id ? "page" : undefined}
+                  <Link to={`/messages/${encodeURIComponent(t.node_id)}`} aria-current={t.node_id === id ? "page" : undefined} onContextMenu={(e) => nodeMenu(e, { id: t.node_id, name: t.name })}
                     className={`block rounded-md border px-3 py-2 text-sm ${t.node_id === id ? "border-amber/60 bg-amber/10" : "border-line hover:border-muted"}`}>
                     <span className="flex items-center justify-between gap-2"><span className="truncate font-medium">{t.name}</span>{t.chatting && <Badge tone="amber">chat open</Badge>}</span>
                     <span className="block truncate text-xs text-muted">{t.direction === "out" ? "You: " : ""}{t.text}</span>

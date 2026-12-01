@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useNodeMenu } from "../lib/nodeMenu";
 import { MAP_TILES_NOTE } from "../components/MapTilesCard";
 import { MeshMap, snrColor, type MapLink, type MapNode } from "../components/MeshMap";
 import { Badge, Button, Card, EmptyState, PageHeader, Toggle } from "../components/ui";
@@ -30,11 +31,14 @@ export function MapPage() {
   const trails = usePoll(() => api.get<MeshTrails>("/api/mesh/trails?days=7"), 60000, showTrails);
   const [showLinks, setShowLinks] = useState(false);
   const linkData = usePoll(() => api.get<MeshLinks>("/api/mesh/links?days=7"), 60000, showLinks);
-  const [within, setWithin] = useState<Within>(savedWithin);
+  const [params] = useSearchParams();
+  const wanted = params.get("node");  // "Show on the map" from a right-click menu
+  const nodeMenu = useNodeMenu();
+  const [within, setWithin] = useState<Within>(() => (wanted ? "any" : savedWithin()));
   function pickWithin(v: Within) { setWithin(v); try { localStorage.setItem(REMEMBER, v); } catch { /* not kept */ } }
   const [remembered, setRemembered] = useState(true);
   const [q, setQ] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(wanted);
 
   const all = data.data?.nodes ?? [];
   const limit = WITHIN.find((w) => w[0] === within)![2];
@@ -81,7 +85,7 @@ export function MapPage() {
             </Card>
           )}
           {shown.length === 0 ? <Card><p className="text-sm text-muted">No node with a position matches.</p></Card> : (
-            <MeshMap tiles={street} nodes={mapNodes} trails={trailLines} links={mapLinks} selected={selected} onSelect={setSelected} formatDistance={(km) => fmtDistance(km, units.distance)} />
+            <MeshMap tiles={street} nodes={mapNodes} trails={trailLines} links={mapLinks} selected={selected} onSelect={setSelected} onNodeContext={(e, id) => nodeMenu(e, { id, name: all.find((n) => n.id === id)?.display })} formatDistance={(km) => fmtDistance(km, units.distance)} />
           )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
             <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-full" style={{ background: "var(--teal)" }} />heard in the last hour</span>
