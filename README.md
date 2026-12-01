@@ -12,6 +12,9 @@ It is inspired by Project NOMAD, but focused on one job: answers delivered over 
 > ([Claude](https://claude.com/claude-code), through Claude Code) under the direction of a human, who decided what to build,
 > steered the design and tested it on real hardware. Read it, and the AI's answers it relays, with that in mind.
 
+> **Reference only.** LoRaPedia is a lookup aid for general questions, answered by a small AI model from a copy of Wikipedia. Answers can be wrong, out of date or cut short.
+> **Do not use it for emergencies, or for medical, legal or electrical decisions.** (Anyone can send `?about` to the node to be told this.) See [ETHICS.md](ETHICS.md).
+
 ```
   Person on the mesh:   what is a quasar?
   LoRaPedia:            A quasar is an extremely luminous active galactic nucleus powered by a
@@ -198,7 +201,9 @@ the *Messages* page (off by default, see below): nothing the AI does, and nothin
 | Message | What happens |
 |---|---|
 | any question | Searched, answered, and sent back |
-| `?help` | Short usage hint |
+| `?help` | Short usage hint (it ends with "Reference only, can be wrong: not for emergencies") |
+| `?about` | The reference-only notice: not for emergencies or medical, legal or electrical decisions |
+| `?source` | The article(s) your last answer came from. Answers from the library also end with a short tag such as `[src:Quasar]` (Radio → Replies turns the tag off) |
 | `?more` | Next part of a long answer (when parts are sent on request) |
 | `?stats` | Questions today, average time, queue length |
 | `?reset` (or `?forget`) | Forget the conversation so far (see *Follow-up questions* below) |

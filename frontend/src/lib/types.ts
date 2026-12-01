@@ -11,6 +11,7 @@ export interface Settings {
   auto_send_parts: boolean;
   send_delay_s: number;
   ai_fallback: boolean;
+  source_tag: boolean;
   auto_backup: boolean;
   temperature_unit: "C" | "F";
   map_tiles: boolean;

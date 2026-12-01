@@ -71,6 +71,8 @@ export function Radio() {
           <Bubble side="out" label="Sample answer">{SAMPLE}</Bubble>
           <ByteMeter bytes={sampleBytes} limit={draft.byte_limit} />
         </div>
+        <Toggle checked={draft.source_tag} onChange={(v) => set({ source_tag: v })} label="Name the article at the end of each answer"
+          help="A short tag such as [src:Quasar], about 15 bytes. Anyone can also send ?source to see the sources of the last answer." />
         <Toggle checked={draft.multipart_enabled} onChange={(v) => set({ multipart_enabled: v })} label="Send long answers in several messages"
           help={`When an answer will not fit in one message, split it into numbered parts like (1/3). Each part uses up to ${usable(draft.byte_limit)} bytes of text.`} />
         {draft.multipart_enabled && (
