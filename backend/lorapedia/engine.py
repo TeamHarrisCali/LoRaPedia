@@ -577,17 +577,37 @@ class Engine:
             if i:
                 await self._sleep(s.send_delay_s)  # respect LoRa airtime between parts
             radio = self.sim_radio if packet.simulated and self.sim_radio else self.radio
-            packet_id = await radio.send_text(part, to, packet.channel, s.hop_limit)
-            if packet_id is not None:
+            last = i == len(send_now) - 1
+            # Only a split answer is waited for. Its last part is waited for too when retries are on (nothing else would tell us it was lost).
+            watch = s.wait_for_ack and len(send_now) > 1 and (not last or s.send_retries > 0)
+            retries = s.send_retries if watch else 0
+            attempt, outcome, previous = 0, "skip", None  # "skip": never waited for
+            while True:
+                hop = min(7, s.hop_limit + attempt * s.retry_hop_step)  # each try reaches a little further through the mesh
+                packet_id = await radio.send_text(part, to, packet.channel, hop)
+                if previous is not None:
+                    ids.remove(previous)
+                    self.store.delivery_forget(previous)  # the Live Feed shows the part, not each try
+                if packet_id is None:
+                    break  # a radio that gives no packet id has no acknowledgements: nothing to wait for or retry
                 self.store.delivery_sent(packet_id, to, part=i)
                 ids.append(packet_id)
-                if s.wait_for_ack and i < len(send_now) - 1:
-                    outcome = await self._wait_for_ack(packet_id, s.ack_wait_s)
-                    if outcome not in ("delivered", "relayed"):
-                        # Not acknowledged (or failed): the person may be out of range. Do not spend more airtime on them; "?more" sends the rest.
-                        self._more[packet.sender_id] = send_now[i + 1:]
-                        log.info("part %d to %s was not acknowledged (%s): the rest is held for ?more", i + 1, to, outcome)
-                        break
+                if not watch:
+                    break
+                outcome = await self._wait_for_ack(packet_id, s.ack_wait_s)
+                if outcome in ("delivered", "relayed") or attempt >= retries:
+                    break
+                attempt += 1
+                previous = packet_id
+                log.info("part %d to %s was not acknowledged (%s): sending it again (try %d of %d, hop limit %d)", i + 1, to, outcome, attempt + 1, retries + 1,
+                         min(7, s.hop_limit + attempt * s.retry_hop_step))
+                await self._sleep(s.send_delay_s)
+            if outcome in ("none", "failed"):
+                # Still not acknowledged after every try: the person may be out of range. Do not spend more airtime on them; "?more" sends the rest.
+                if not last:
+                    self._more[packet.sender_id] = send_now[i + 1:]
+                log.info("part %d to %s was never acknowledged (%s)%s", i + 1, to, outcome, ": the rest is held for ?more" if not last else "")
+                break
         return ids
 
     def delivery_changed(self, packet_id: int, state: str) -> None:

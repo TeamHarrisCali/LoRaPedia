@@ -164,6 +164,12 @@ class Store:
             self._db.commit()
         return True
 
+    def delivery_forget(self, packet_id: int) -> None:
+        """Drop the record of an attempt that was sent again, so the Live Feed shows what became of the message, not of each try."""
+        with self._lock:
+            self._db.execute("DELETE FROM deliveries WHERE packet_id=?", (packet_id,))
+            self._db.commit()
+
     def delivery_attach(self, packet_ids: list[int], query_id: int) -> None:
         with self._lock:
             self._db.executemany("UPDATE deliveries SET query_id=? WHERE packet_id=?", [(query_id, p) for p in packet_ids])

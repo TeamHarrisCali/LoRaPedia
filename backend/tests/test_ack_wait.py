@@ -45,6 +45,7 @@ class Library:
 
 def make(radio=None, wait_for=asyncio.wait_for, **settings):
     settings.setdefault("ack_wait_s", 5)
+    settings.setdefault("send_retries", 0)  # these tests are about the wait; retries have their own file
     s = Settings(send_delay_s=0, rate_limit_queries=0, spam_guard=False, query_rewrite=False, max_parts=3, **settings)
 
     async def nap(_):

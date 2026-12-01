@@ -87,9 +87,21 @@ export function Radio() {
                 <Toggle checked={draft.wait_for_ack} onChange={(v) => set({ wait_for_ack: v })} label="Wait for each part to be acknowledged before sending the next"
                   help="The next part goes out only after the radio reports the last one delivered. If there is no acknowledgement in time, the rest waits for ?more instead of being sent to someone out of range. Needs a real radio: the simulator never waits." />
                 {draft.wait_for_ack && (
-                  <Field label={`Wait up to ${draft.ack_wait_s}s for each acknowledgement`} htmlFor="ackwait" help="Other questions wait their turn meanwhile.">
-                    <input id="ackwait" type="range" min={5} max={300} step={5} value={draft.ack_wait_s} onChange={(e) => set({ ack_wait_s: Number(e.target.value) })} />
-                  </Field>
+                  <>
+                    <Field label={`Wait up to ${draft.ack_wait_s}s for each acknowledgement`} htmlFor="ackwait" help="Other questions wait their turn meanwhile.">
+                      <input id="ackwait" type="range" min={5} max={300} step={5} value={draft.ack_wait_s} onChange={(e) => set({ ack_wait_s: Number(e.target.value) })} />
+                    </Field>
+                    <Field label={draft.send_retries === 0 ? "Send again if not acknowledged: never" : `Send again if not acknowledged: up to ${draft.send_retries} more time${draft.send_retries === 1 ? "" : "s"}`} htmlFor="retries"
+                      help="Each try waits for an acknowledgement. If the last one is also missed, the rest of the answer waits for ?more. More tries use more airtime, and the person may get a part twice if only the acknowledgement was lost.">
+                      <input id="retries" type="range" min={0} max={5} value={draft.send_retries} onChange={(e) => set({ send_retries: Number(e.target.value) })} />
+                    </Field>
+                    {draft.send_retries > 0 && (
+                      <Field label={draft.retry_hop_step === 0 ? "Each try uses the same hop limit" : `Each try may pass ${draft.retry_hop_step} more relay${draft.retry_hop_step === 1 ? "" : "s"} (up to 7 hops)`} htmlFor="hopstep"
+                        help={`A message that found no way through can reach further. Starts at ${draft.hop_limit} hops.`}>
+                        <input id="hopstep" type="range" min={0} max={3} value={draft.retry_hop_step} onChange={(e) => set({ retry_hop_step: Number(e.target.value) })} />
+                      </Field>
+                    )}
+                  </>
                 )}
               </>
             )}

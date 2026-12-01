@@ -297,7 +297,9 @@ answer is made to fit like this:
 each within the limit, up to a **maximum number of parts you set** (default 3). Parts go out one after another
 with a pause between them, or the first part goes out and the rest wait for `?more`. Parts go out **one at a time**: the next is sent only after the radio reports the
 previous one **delivered** (Radio → Replies turns this off, and sets how long to wait, 60 s by default). If no acknowledgement comes in time, or delivery fails, the
-rest is **held for `?more`** instead of being sent to someone out of range; the person sees `(1/3)` and can ask for the rest when they are back. While it waits, other
+part is **sent again** (2 more times by default, each try allowed one more relay, up to 7 hops, so a message that could not find a way through can reach further; Radio → Replies sets
+both). Only when every try is missed is the rest **held for `?more`** instead of being sent to someone out of range. Retries use airtime, and if only the acknowledgement was lost the
+person may receive a part twice; the person sees `(1/3)` and can ask for the rest when they are back. While it waits, other
 questions wait their turn. The simulator has no acknowledgements and never waits. Turn long answers off to always send one message.
 
 **Fair use of the airwaves.** Each node is limited to **1 question per 60 seconds** by default. A question that comes

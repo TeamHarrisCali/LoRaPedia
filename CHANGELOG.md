@@ -5,6 +5,17 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.9.0-beta.1] - 2026-12-01
+
+A test version for the beta channel: **retries for parts of a split answer that nobody acknowledged.** Compose file unchanged.
+
+### Added
+- **Send again until the mesh hears it.** When a part of a split answer is not acknowledged in time, or delivery fails, LoRaPedia sends the same part again, by default up to 2 more times.
+  Each try is allowed one more relay than the one before (the hop limit goes 3, 4, 5, never above 7) so a message that found no way through can reach further, and each try waits for its own
+  acknowledgement after the usual pause. Only if every try is missed is the rest of the answer held for `?more`. A neighbour heard passing a part on counts as heard. The last part of a split
+  answer is now waited for too (it is what a retry needs). Radio → Replies sets the number of retries (0 = never) and the extra hops per try. The Live Feed shows one delivery record per part,
+  not one per try. Answers in a single message are never waited for or resent. Retries cost airtime, and if only the acknowledgement was lost the person receives a part twice.
+
 ## [0.8.0-beta.1] - 2026-12-01
 
 A test version for the beta channel: **a better search for everyday questions, and the AI answers when the library has nothing.**

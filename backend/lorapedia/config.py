@@ -46,6 +46,10 @@ class Settings(BaseModel):
     # arrives within ack_wait_s (or it failed), the rest is held for ?more instead of being sent into the void.
     wait_for_ack: bool = True
     ack_wait_s: int = Field(60, ge=5, le=300)
+    # A part of a split answer that is not acknowledged is sent again, up to send_retries more times, each time with the hop limit raised by retry_hop_step
+    # (never above 7) so a message that could not find its way gets further through the mesh. Only while wait_for_ack is on; 0 = never resend.
+    send_retries: int = Field(2, ge=0, le=5)
+    retry_hop_step: int = Field(1, ge=0, le=3)
     # When the whole library is indexed and still has nothing, answer from the model's memory, marked as a guess.
     ai_fallback: bool = True
     # When the first search finds little, or the model says the passages do not help, ask the model for better search words ("I broke my arm, what do I

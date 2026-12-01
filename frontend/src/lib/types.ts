@@ -10,7 +10,7 @@ export interface Settings {
   max_parts: number;
   auto_send_parts: boolean;
   send_delay_s: number;
-  wait_for_ack: boolean; ack_wait_s: number;
+  wait_for_ack: boolean; ack_wait_s: number; send_retries: number; retry_hop_step: number;
   ai_fallback: boolean;
   query_rewrite: boolean;
   source_tag: boolean;
