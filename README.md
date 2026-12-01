@@ -275,6 +275,11 @@ poisoning, not breathing, heart attack, stroke, snakebite, allergies, cold, heat
 questions; the rules only choose what to search for, never what to say. If the library has no such article, the answer is the labelled AI guess, never a loosely related passage. This costs one short extra model call, only when needed, and can be turned off under
 *Settings → Answers*. The Try-it box on the Model page shows the words it used.
 
+**Comparing things.** "Which one is smarter: a bird or a fish?" has no article of its own, but birds and fish each do. A question that compares up to four things ("which is bigger, X or Y",
+"is X smarter than Y", "X vs Y", "compare X and Y", "the difference between X and Y", "who would win, X or Y") is looked up one topic at a time, with what is being compared turned into the word an
+article would use ("smarter" becomes "intelligence"); the passages go to the model together and it weighs them and gives a short reasoned answer, noting when the library does not settle it. The
+reply carries a tag such as `[src:bird & fish]`. It is a judgement from what the library says, not a fact printed in an article. Turn it off under *Settings → Answers*.
+
 **When Wikipedia has nothing.** If, even after that second look, a question matches no article, LoRaPedia does not just say "not found". It asks the language model to answer **from its own memory**, and the reply
 always starts with **`[AI memory - may be wrong]`**. That warning is added by the program, not left to the model. A guess
 continues over several messages like any other answer (up to your *max parts*), and a guess that comes out too long is rewritten once

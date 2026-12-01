@@ -88,6 +88,8 @@ What the project does about it:
 - **Emergency questions are searched with fixed words.** For about two dozen common emergencies the search words come from hand-written rules (`quickwords.py`), so the library's
   first-aid articles are found without depending on a model that may refuse. The rules are not a medical review: they only choose what to look up, and what is said still comes from
   the retrieved article or the labelled guess. They can misfire on unrelated sentences ("how do I burn a CD" also searches for burn first aid).
+- **A comparison is a judgement.** For "which is smarter, a bird or a fish?" the model weighs passages about each topic and reaches a conclusion that no article states. It is told to say when
+  the passages do not settle it, and the reply is tagged with the topics, but a small model can weigh badly or lean on its own opinions. Treat it as a reasoned opinion, not a lookup.
 - **The operator can check.** The Live Feed shows each answer's sources, the retrieved passages and the exact prompt, and whether the reply
   was delivered, so a wrong answer can be traced and the question deleted.
 - Follow-up memory keeps only answers that came from the library, never guesses or mesh lookups.

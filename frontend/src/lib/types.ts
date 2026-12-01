@@ -13,6 +13,7 @@ export interface Settings {
   wait_for_ack: boolean; ack_wait_s: number; send_retries: number; retry_hop_step: number;
   ai_fallback: boolean;
   query_rewrite: boolean;
+  reason_across_topics: boolean;
   source_tag: boolean;
   modelfile_prompt: string; modelfile_model: string; modelfile_base: string;
   allowed_hosts: string[];

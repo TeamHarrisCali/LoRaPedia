@@ -55,6 +55,9 @@ class Settings(BaseModel):
     # When the first search finds little, or the model says the passages do not help, ask the model for better search words ("I broke my arm, what do I
     # do?" -> "fracture bone first aid splint") and look again before giving up on the library. One extra short model call, only when needed.
     query_rewrite: bool = True
+    # A question that compares things ("which is smarter: a bird or a fish?") is looked up one topic at a time, and the model weighs what the library says about each
+    # and reaches a short reasoned answer, instead of searching the whole sentence and finding nothing.
+    reason_across_topics: bool = True
     # Put the article an answer came from at the end of the reply, e.g. "[src:Quasar]" (about 15 bytes of airtime). Off: the source is only in the Live Feed.
     # "?source" always lists the sources of the asker's last answer.
     source_tag: bool = True

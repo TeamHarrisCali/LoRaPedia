@@ -72,6 +72,8 @@ export function SettingsPage() {
         <SectionTitle>Answers</SectionTitle>
         <Toggle checked={draft.ai_fallback} onChange={(v) => set({ ai_fallback: v })} label="Answer from the AI's memory when Wikipedia has nothing"
           help="Only after the library, searched a second time with better words, has nothing. The reply starts with [AI memory - may be wrong]. Small models do get facts wrong: turn this off if you would rather hear 'not found'." />
+        <Toggle checked={draft.reason_across_topics} onChange={(v) => set({ reason_across_topics: v })} label="Look up each side of a comparison, then weigh them"
+          help={'"Which is smarter: a bird or a fish?" looks up bird intelligence and fish intelligence separately and asks the model to weigh the two passages and conclude. The answer is a judgement from what the library says, not a fact in one article.'} />
         <Toggle checked={draft.query_rewrite} onChange={(v) => set({ query_rewrite: v })} label="Look again with better search words when the first search finds little"
           help={'Asks the model for a few encyclopedia search words ("I broke my arm, what do I do?" becomes "fracture broken bone first aid splint treatment") and searches again. One extra short model call, and only when the first search was weak or the passages did not help.'} />
       </Card>

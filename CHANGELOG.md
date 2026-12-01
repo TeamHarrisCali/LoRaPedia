@@ -5,6 +5,18 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.10.0-beta.1] - 2026-12-01
+
+A test version for the beta channel: **questions that compare things are researched, then reasoned.** Compose file unchanged.
+
+### Added
+- **"Which one is smarter: a bird or a fish?"** found nothing because no article answers it; there are articles on each. A question that compares things ("which is bigger, an elephant or a
+  whale", "is a crow smarter than a dog", "bird vs fish", "compare birds and fish", "what is the difference between a crow and a raven", "who would win, a lion or a tiger?", up to four
+  topics) is now looked up one topic at a time, with what is being compared turned into the noun an article would use ("smarter" becomes "intelligence"). The passages about every topic go
+  to the model together, with an instruction to weigh them and give a short, reasoned conclusion, saying so when they do not settle it or when the library has nothing about one topic. The
+  tag names the topics (`[src:bird & fish]`; `?source` lists the articles). If nothing is found for any topic the whole sentence is searched, and then the AI answers from memory, labelled
+  as a guess and asked to weigh the topics too. Settings → Answers can turn it off; the Try-it box shows what was searched.
+
 ## [0.9.0] - 2026-12-01
 
 **Safer, smarter and easier to run.** This is [0.9.0-beta.3] promoted to stable. It carries everything from [0.7.0-beta.1], [0.8.0-beta.1], [0.9.0-beta.1], [0.9.0-beta.2] and
