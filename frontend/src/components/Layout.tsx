@@ -8,7 +8,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { FindDialog } from "./FindDialog";
 import { Icon } from "./icons";
 import { NavList } from "./NavList";
-import { SectionBar } from "./SectionBar";
+import { SectionTabs, SettingsTab } from "./SectionBar";
 import { SideNav } from "./SideNav";
 import { StatusBar } from "./StatusBar";
 import { TopoBackground } from "./TopoBackground";
@@ -58,10 +58,10 @@ export function Layout() {
       <div className="relative">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-amber focus:px-3 focus:py-1 focus:text-amber-on">Skip to content</a>
         <StatusBar menuButton={menuButton} onMenu={() => setMenu(true)} onFind={() => setFinder(true)}
-          below={<SectionBar current={section?.id} updateReady={!!upd.data?.update_available} />} />
+          tabs={<SectionTabs current={section?.id} />} settingsTab={<SettingsTab current={section?.id} updateReady={!!upd.data?.update_available} />} />
         <div className="flex">
           <aside className="hidden w-48 shrink-0 self-stretch border-r border-line md:block">
-            <div className="sticky top-24 px-3 py-5">
+            <div className="sticky top-14 px-3 py-5">
               <SideNav section={section ?? SECTIONS[0]} setupDone={wizard.data ? wizard.data.done.length : null} setupFinished={!!wizard.data?.finished} />
             </div>
           </aside>
