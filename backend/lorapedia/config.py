@@ -42,6 +42,9 @@ class Settings(BaseModel):
     send_delay_s: float = Field(5.0, ge=0, le=120)  # airtime courtesy between sends
     # When the whole library is indexed and still has nothing, answer from the model's memory, marked as a guess.
     ai_fallback: bool = True
+    # Put the article an answer came from at the end of the reply, e.g. "[src:Quasar]" (about 15 bytes of airtime). Off: the source is only in the Live Feed.
+    # "?source" always lists the sources of the asker's last answer.
+    source_tag: bool = True
 
     # How the web interface shows temperatures and distances. The data itself is always kept in Celsius and kilometres.
     temperature_unit: Literal["C", "F"] = "C"

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-COMMANDS = ("help", "more", "stats", "ping", "reset", "forget")  # "forget" is the same as "reset"
+COMMANDS = ("help", "about", "source", "more", "stats", "ping", "reset", "forget")  # "forget" is the same as "reset"
 
 
 @dataclass(frozen=True)

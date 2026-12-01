@@ -204,7 +204,7 @@ async def test_admin_cap_of_two_parts_is_respected():
     await eng.submit(pkt("quasar"))
     await drain(eng)
     assert len(eng.radio.sent) == 2
-    assert eng.radio.sent[-1].text.endswith("...")
+    assert eng.radio.sent[-1].text.removesuffix(" [src:Quasar]").endswith("...")
 
 
 async def test_multipart_off_gives_one_truncated_message():
@@ -212,7 +212,7 @@ async def test_multipart_off_gives_one_truncated_message():
     await eng.submit(pkt("quasar"))
     await drain(eng)
     (sent,) = eng.radio.sent
-    assert byte_len(sent.text) <= 200 and sent.text.endswith("...")
+    assert byte_len(sent.text) <= 200 and sent.text.removesuffix(" [src:Quasar]").endswith("...")
 
 
 async def test_llm_asked_to_compress_once_when_over_total_budget():

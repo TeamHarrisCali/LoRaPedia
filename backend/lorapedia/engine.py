@@ -31,7 +31,9 @@ FALLBACK_SYSTEM = (
     "I don't know. For medical, legal, electrical or other safety-critical questions give only basic general "
     "information and say to ask a professional."
 )
-HELP_TEXT = "Ask by DM. Offline Wikipedia, or the mesh: nodes nearby, battery, temperature. ?help ?more ?stats ?ping ?reset (forget our chat)"
+HELP_TEXT = "Ask by DM: offline Wikipedia, or the mesh (nodes, battery). ?about ?source ?more ?stats ?ping ?reset. Reference only, can be wrong: not for emergencies."
+ABOUT_TEXT = "LoRaPedia: an offline reference lookup. Answers can be wrong or cut short. Not for emergencies or medical, legal or electrical decisions."
+SOURCE_TITLE_BYTES = 20  # the longest article title put in a reply's source tag
 MORE_HINT = " ?more"
 CHUNK_CHARS = 700  # per-chunk context cap so small models stay fast
 DATE_WORDS = re.compile(r"\b(?:today|tonight|now|currently|current|this (?:year|month|week)|how old|years? ago|how long (?:ago|until|since)|until|since)\b", re.I)
@@ -97,6 +99,7 @@ class Engine:
         self._quota: dict[str, int] = {}
         self._notified: set[str] = set()  # told today that the limit is reached (told once: more would cost airtime too)
         self.memory = ConversationMemory(clock)  # each sender's last few answered questions, for follow-ups; RAM only
+        self._last_sources: dict[str, list[str]] = {}  # the articles behind each sender's last answer, for "?source" (RAM only, newest 200 senders)
 
     # ---- intake -------------------------------------------------------------------------
 
@@ -209,9 +212,17 @@ class Engine:
     def _command_reply(self, name: str, packet: Packet, s: Settings) -> str:
         if name == "help":
             return HELP_TEXT
+        if name == "about":
+            return ABOUT_TEXT
+        if name == "source":
+            sources = self._last_sources.get(packet.sender_id)
+            if sources is None:
+                return "Ask me a question first, then ?source tells you where the answer came from."
+            return "Source: " + "; ".join(sources[:3]) if sources else "My last answer did not come from the library, so it has no source."
         if name == "ping":
             return self._ping_reply(packet)
         if name == "reset":
+            self._last_sources.pop(packet.sender_id, None)
             return "OK, I have forgotten our conversation." if self.memory.forget(packet.sender_id) else "Nothing to forget."
         if name == "stats":
             st = self.store.today_stats()
@@ -251,6 +262,7 @@ class Engine:
         parts, chunks, prompt, compressed = gen.parts, gen.chunks, gen.prompt, gen.compressed
 
         packet_ids = await self._send(job.packet, parts, s)
+        self._remember_sources(job.packet.sender_id, gen.sources if gen.found and not gen.fallback and not gen.mesh else [])
         if gen.found and not gen.fallback and not gen.mesh:
             # Only what the library answered: a mesh answer holds strangers' names, a guess is the least reliable thing we say.
             self.memory.remember(job.packet.sender_id, job.question, gen.raw, s.memory_hours * 3600)
@@ -314,7 +326,28 @@ class Engine:
         # step 3: guaranteed-safe truncate + split (never exceeds the limit). A guess continues over several messages like any answer: cutting
         # it at one message left sentences ending in "..." (the warning is in the first part, which is the one everybody reads).
         parts = fitter.fit_answer(raw, limit, max_parts)
-        return Generated(parts, chunks, prompt, compressed, raw, fallback, found, order_sources(raw, chunks) if found else [])
+        sources = order_sources(raw, chunks) if found else []
+        if s.source_tag and found and not fallback and sources:
+            parts = self._with_source(parts, sources[0], limit)
+        return Generated(parts, chunks, prompt, compressed, raw, fallback, found, sources)
+
+    @staticmethod
+    def _with_source(parts: list[str], title: str, limit: int) -> list[str]:
+        """Put " [src:Title]" at the end of the last message. It always fits: if the answer leaves no room, its last words give way (never the other way round)."""
+        tag = f" [src:{fitter.truncate_bytes(fitter.clean_text(title), SOURCE_TITLE_BYTES)}]"
+        last = parts[-1]
+        if fitter.byte_len(last) + fitter.byte_len(tag) > limit:
+            room = limit - fitter.byte_len(tag)
+            if room < 20:
+                return parts  # a tiny byte limit: no room for a tag and an answer
+            last = fitter.truncate_bytes(last, room)
+        return parts[:-1] + [last + tag]
+
+    def _remember_sources(self, sender: str, sources: list[str]) -> None:
+        self._last_sources.pop(sender, None)
+        self._last_sources[sender] = sources
+        while len(self._last_sources) > 200:
+            self._last_sources.pop(next(iter(self._last_sources)))
 
     async def _ai_memory(self, question: str, s: Settings, budget: int) -> str | None:
         """A short answer from the model's own knowledge, or None if it does not know. `budget` is all the bytes the parts may hold."""
