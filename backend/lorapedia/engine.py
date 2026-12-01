@@ -395,7 +395,7 @@ class Engine:
         raw = ""
         compressed = False
         if chunks:
-            system = safety.hardened(s.system_prompt)
+            system = self._answer_system(s)
             raw = fitter.clean_text(safety.guard_output(
                 await self.llm.generate(system, prompt, temperature=s.temperature, max_tokens=s.max_tokens), s.system_prompt))
             if fitter.byte_len(raw) > budget and raw != safety.LEAK_REPLY:  # step 2: ask the LLM to compress once
@@ -462,6 +462,11 @@ class Engine:
             return None
         refusals = ("i don't know", "i do not know", "not found", "i'm not sure", "i am not sure", "i cannot", "i can't")
         return None if not text or text.lower().startswith(refusals) else text
+
+    @staticmethod
+    def _answer_system(s: Settings) -> str:
+        """The system prompt for answering from the library. Empty when a built model carries it (its prompt and the security rules were baked in)."""
+        return "" if s.modelfile_active else safety.hardened(s.system_prompt)
 
     @staticmethod
     def _rewrite_prompt(text: str, room: int) -> str:

@@ -18,12 +18,13 @@ from pydantic import BaseModel
 from . import __version__, demo, fitter, system
 from .download import Downloader, DownloadError, fetch_catalog
 from .embed import EmbedError
-from .ollama import PullManager, list_models, native_base
+from .ollama import PullManager, create_model, delete_model, list_models, modelfile_name, native_base
 from . import bundle as library_bundle
 from . import packages
 
 from .backups import MAX_UPLOAD_BYTES, BackupError, BackupService
 from .config import Settings
+from . import safety
 from .webguard import MAX_PASSWORD, MIN_PASSWORD, SESSION_COOKIE, Auth, WebGuard, clear_cookie_header, cookie_header, is_loopback
 from .embed import Embedder, HashEmbedder, OllamaEmbedder
 from .engine import Engine
@@ -104,6 +105,10 @@ class PublicPost(BaseModel):
     text: str
     channel: int = 0
     confirm: bool = False
+
+
+class ModelfileBody(BaseModel):
+    prompt: str = ""
 
 
 class TryRequest(BaseModel):
@@ -711,6 +716,35 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     @app.get("/api/models/pulls")
     async def models_pulls():
         return list(pulls.jobs.values())
+
+    @app.post("/api/model/modelfile")
+    async def modelfile_build(body: ModelfileBody) -> Settings:
+        """Build an Ollama model from `FROM <the chosen model>` and this prompt, and use it. The security rules are added to the prompt here."""
+        s, prompt = settings(), body.prompt.strip()
+        if not prompt or len(prompt) > 4000:
+            raise HTTPException(400, "Write a prompt of up to 4000 characters.")
+        if s.llm_backend != "openai":
+            raise HTTPException(400, "A built model needs a real model, not the demo one.")
+        name = modelfile_name(s.llm_model)
+        try:
+            await create_model(native_base(s), name, s.llm_model, safety.hardened(prompt), (radio_options or {}).get("http_transport"))
+        except RuntimeError as exc:
+            raise HTTPException(502, str(exc)) from exc
+        new = s.model_copy(update={"modelfile_prompt": prompt, "modelfile_model": name, "modelfile_base": s.llm_model})
+        state["settings"] = new
+        store.save_settings(new)
+        return new
+
+    @app.delete("/api/model/modelfile")
+    async def modelfile_remove() -> Settings:
+        """Go back to the plain model and the prompt in the Tuning box; the built model is removed from Ollama (best effort)."""
+        s = settings()
+        if s.modelfile_model:
+            await delete_model(native_base(s), s.modelfile_model, (radio_options or {}).get("http_transport"))
+        new = s.model_copy(update={"modelfile_prompt": "", "modelfile_model": "", "modelfile_base": ""})
+        state["settings"] = new
+        store.save_settings(new)
+        return new
 
     @app.post("/api/model/try")
     async def model_try(body: TryRequest):

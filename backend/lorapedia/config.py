@@ -112,6 +112,14 @@ class Settings(BaseModel):
     temperature: float = Field(0.2, ge=0, le=2)
     max_tokens: int = Field(160, ge=16, le=1024)
     system_prompt: str = DEFAULT_SYSTEM_PROMPT
+    # A real Ollama model built from a Modelfile: FROM <llm_model> plus this prompt (the Model page, "Modelfile"). Set by the build button, not typed.
+    modelfile_prompt: str = Field("", max_length=4000)
+    modelfile_model: str = ""  # the name Ollama knows it by
+    modelfile_base: str = ""  # the model it was built from: changing llm_model makes the built one stale, and it is then not used
+
+    @property
+    def modelfile_active(self) -> bool:
+        return bool(self.modelfile_model) and self.modelfile_base == self.llm_model and self.llm_backend == "openai"
 
     @field_validator("allowed_hosts")
     @classmethod

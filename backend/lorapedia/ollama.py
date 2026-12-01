@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import time
 from typing import Any
 
@@ -21,6 +22,42 @@ async def list_models(base: str, transport: httpx.AsyncBaseTransport | None = No
     resp.raise_for_status()
     return [{"name": m["name"], "size_gb": round(m.get("size", 0) / 1e9, 2),
              "params": (m.get("details") or {}).get("parameter_size", "")} for m in resp.json().get("models", [])]
+
+
+def modelfile_name(base: str) -> str:
+    """The name of the model built from `base` and the operator's prompt: llama3.2:3b -> lorapedia-llama3.2-3b."""
+    return "lorapedia-" + (re.sub(r"[^a-z0-9._-]+", "-", base.lower()).strip("-") or "model")
+
+
+async def create_model(base: str, name: str, from_model: str, system: str, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    """Build `name` in Ollama: the Modelfile `FROM from_model` + `SYSTEM system`. Raises RuntimeError with a message fit to show."""
+    try:
+        async with httpx.AsyncClient(timeout=600.0, transport=transport) as client:
+            resp = await client.post(f"{base}/api/create", json={"model": name, "from": from_model, "system": system, "stream": False})
+    except httpx.HTTPError as exc:
+        raise RuntimeError(f"Cannot reach Ollama at {base}. Is it running? ({exc.__class__.__name__})") from exc
+    if resp.status_code != 200:
+        try:
+            detail = resp.json().get("error", "")
+        except Exception:
+            detail = ""
+        raise RuntimeError(detail or f"Ollama returned {resp.status_code}.")
+    last = resp.text.strip().splitlines()[-1] if resp.text.strip() else "{}"
+    try:
+        msg = json.loads(last)
+    except ValueError:
+        msg = {}
+    if msg.get("error"):
+        raise RuntimeError(str(msg["error"]))
+
+
+async def delete_model(base: str, name: str, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    """Best effort: remove a built model from Ollama."""
+    try:
+        async with httpx.AsyncClient(timeout=30.0, transport=transport) as client:
+            await client.request("DELETE", f"{base}/api/delete", json={"model": name})
+    except httpx.HTTPError:
+        pass
 
 
 class PullManager:

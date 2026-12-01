@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Bubble } from "../components/Bubble";
 import { ByteMeter } from "../components/ByteMeter";
 import { ModelInstaller } from "../components/ModelInstaller";
+import { ModelfileCard } from "../components/ModelfileCard";
 import { SaveBar } from "../components/SaveBar";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
 import { Badge, Button, Card, Dot, Field, Help, PageHeader, SectionTitle, Spinner } from "../components/ui";
@@ -98,6 +99,8 @@ export function Model() {
         <textarea id="sys" className="field min-h-32 font-mono text-sm" value={draft.system_prompt} onChange={(e) => set({ system_prompt: e.target.value })} />
         <Button className="mt-2" variant="ghost" disabled={!defaults || draft.system_prompt === defaults.system_prompt} onClick={() => defaults && set({ system_prompt: defaults.system_prompt })}>Reset to default</Button>
       </Card>
+
+      <ModelfileCard draft={draft} />
 
       </TabPanel>
 

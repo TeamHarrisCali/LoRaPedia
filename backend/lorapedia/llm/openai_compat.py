@@ -5,6 +5,7 @@ from typing import Callable
 
 import httpx
 
+from .. import safety
 from ..config import Settings
 
 _THINK = re.compile(r"<think>.*?</think>", re.S)
@@ -21,13 +22,16 @@ class OpenAICompatLLM:
     async def generate(self, system: str, user: str, *, temperature: float, max_tokens: int) -> str:
         s = self._settings()
         base = s.llm_base_url.rstrip("/")
-        body = {"model": s.llm_model, "temperature": temperature, "max_tokens": max_tokens, "stream": False,
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        built = s.modelfile_active and not system  # no system message: the built model carries its own prompt
+        body = {"model": s.modelfile_model if built else s.llm_model, "temperature": temperature, "max_tokens": max_tokens, "stream": False,
+                "messages": ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": user}]}
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 resp = await client.post(f"{base}/chat/completions", json=body)
         except httpx.HTTPError as exc:
             raise LLMError(f"Cannot reach the LLM at {base}. Is Ollama running? ({exc.__class__.__name__})") from exc
+        if resp.status_code == 404 and built:  # the built model is gone (a new Ollama volume): carry on with the base model and the same prompt
+            return await self.generate(safety.hardened(s.modelfile_prompt), user, temperature=temperature, max_tokens=max_tokens)
         if resp.status_code == 404:
             raise LLMError(f"Model '{s.llm_model}' is not installed. Pull it once with: ollama pull {s.llm_model}")
         if resp.status_code != 200:
