@@ -112,7 +112,7 @@ async def test_ignores_own_blocked_and_unlisted_nodes():
 
 
 async def test_reject_mode_still_replies_busy_with_retry_time():
-    eng = make(Settings(queue_when_limited=False))
+    eng = make(Settings(queue_when_limited=False, spam_guard=False))
     assert await eng.submit(pkt("quasar")) == "queued"
     assert await eng.submit(pkt("quasar again")) == "rate_limited"
     await drain(eng)
@@ -120,7 +120,7 @@ async def test_reject_mode_still_replies_busy_with_retry_time():
 
 
 async def test_a_too_soon_question_is_queued_and_answered_after_the_cooldown_not_rejected():
-    eng = make(Settings(send_delay_s=0))
+    eng = make(Settings(send_delay_s=0, spam_guard=False))  # with the guard on, the first one gets "Slow down" instead of the Queued note
     assert await eng.submit(pkt("what is a quasar?")) == "queued"
     assert await eng.submit(pkt("what is photosynthesis?")) == "delayed"  # inside the 60s window
     await asyncio.sleep(0)  # let the release task run (the test's sleep returns at once)
@@ -314,7 +314,7 @@ async def test_fallback_answers_from_memory_with_an_unforgettable_warning_once_t
     (text,) = await ask(eng, "what is arachnophobia")
     assert text == FALLBACK_PREFIX + "Arachnophobia is an intense fear of spiders."
     assert "may be wrong" in text and byte_len(text) <= 200
-    assert len(llm.calls) == 1 and llm.calls[0][0] == FALLBACK_SYSTEM  # retrieval found nothing, so only the memory call
+    assert len(llm.calls) == 1 and llm.calls[0][0].startswith(FALLBACK_SYSTEM)  # retrieval found nothing, so only the memory call
     logged = eng.store.recent_queries(1)[0]
     assert logged["debug"]["fallback"] is True and logged["sources"] == []
 

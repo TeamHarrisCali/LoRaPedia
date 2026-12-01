@@ -85,7 +85,7 @@ async def test_commands_and_chat_replies_do_not_use_up_the_allowance():
     async def operator(packet, s):
         return packet.text == "see you at noon"                                         # a chat the operator started
 
-    eng, _ = make(daily_limit_default=1, operator=operator)
+    eng, _ = make(daily_limit_default=1, operator=operator, spam_guard=False)  # six commands in a row would count as a flood
     for command in ("?ping", "?stats", "?help", "?more", "?reset", "help"):
         assert (await ask(eng, command))[0] == "command"
     assert (await ask(eng, "see you at noon"))[0] == "operator"

@@ -18,8 +18,9 @@ class MockLLM:
         budget = int(hint.group(1)) if hint else 200
         if user.startswith("REWRITE"):
             source = user.split("\n", 1)[1]
+            source = re.sub(r"<<<TEXT \w+\n|\nTEXT \w+>>>", "", source)
         else:
-            m = re.search(r"\[1\] (.*?)(?:\n\[2\]|\n\nQuestion:)", user, re.S)
+            m = re.search(r"\[1\] (.*?)(?:\n\[2\]|\nCONTEXT )", user, re.S)
             source = m.group(1) if m else "not found"
             source = re.sub(r"^[^:\n]{1,80}: ", "", source)  # drop the "Title: " label
         out = ""
