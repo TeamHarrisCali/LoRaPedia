@@ -313,18 +313,18 @@ Everything is editable in the UI; nothing requires environment variables. Where 
 | Page | You can change |
 |---|---|
 | **Radio** (tabs: Connection, Replies) | Connection (USB / network / Bluetooth / simulator), trigger prefixes, hop limit, **byte limit (50 to 233)**, multi-part and its cap, pause between sends |
-| **Model** (tabs: Models, Tuning and prompt, Try it) | Language and embedding model (install with progress), temperature, max tokens, passages retrieved, system prompt (with *Reset to default*), a "try it" box showing the byte count |
+| **Model** (tabs: Models, Tuning and prompt, Try it) | Language and embedding model (install with progress), temperature, max tokens, passages retrieved, system prompt (with *Reset to default*), a **Modelfile** card (write only the prompt: `FROM <your model>` is filled in, and a real Ollama model is built and used), a "try it" box showing the byte count |
 | **Knowledge** (tabs: Library, Indexing, Export and import, Test a search) | Wikipedia files, downloads, indexing, [moving a library to another computer](#moving-a-library-to-another-computer), a search playground |
 | **Map** | Every node with a known position, with a scale bar: pan, zoom, search, filter by how recently it was heard, optional movement trails, and a card with distance from this radio. The background is a plain offline grid; an optional **street map** from OpenStreetMap can be turned on (see [Street map](#street-map)) |
 | **Traceroute** | Ask the mesh which way a packet takes to one node and back, with the signal at each hop, drawn on a map and saved to a history. It transmits, so it only ever runs when you press the button: one at a time, the same node at most every 30 seconds, never to everyone, never from the AI |
 | **Link quality** | How well your radio hears the nodes that reach it directly: signal against distance with the decode limit marked, and a table. Also available as an overlay on the Map |
 | **Telemetry** | What nodes broadcast: sensor averages around you (each node counted once), battery, voltage, channel use, temperature, humidity and pressure over time for the nodes you pick, a table of recent readings, and a CSV export |
 | **Trends** | When the mesh is busiest (by hour of the day), a heat map of the last week, and how far packets travel (directly, or through how many relays). Counts only |
-| **Limits** | Who may ask and how much: a **daily limit** of questions per node (and a number of its own for any node, 0 = no limit for it), **block** a node, or **allow** only chosen nodes. Shows each node's questions today against its limit, in tabs (everyone, asked today, blocked, allowed, own limit) with a search box |
+| **Limits** | Who may ask and how much: a **daily limit** of questions per node (and a number of its own for any node, 0 = no limit for it), **block** a node, or **allow** only chosen nodes. Shows each node's questions today against its limit, in tabs (everyone, asked today, blocked, allowed, own limit) with a search box Also the **Spam guard** (probable-spam messages, window and timeout length) and an **On timeout** tab listing who is on a timeout, with a button to lift it. |
 | **Radio settings** | What is stored on the radio itself: region, role, LoRa preset, hop limit, power, position and telemetry intervals, and more, in tabs, with a search box to find a setting. Looking is always allowed; **changing is off until you turn it on in Settings**, then every change is checked, shown with what could go wrong, confirmed, written in one transaction, and preceded by a saved copy you can restore. Also the radio's name and a **fixed position** (a radio with no GPS has no position, so the Map cannot place it and distances cannot be worked out). Wi-Fi passwords, keys and MQTT credentials are never shown, copied or written |
 | **Messages** | Write to a node yourself: a direct message to one node, with a report of whether it arrived. After you write to a node, what it sends back (unless it starts with `?` or `!wiki`) comes to this page for a while instead of being answered by the AI. Also, **off by default**, a post to a public channel that you type and confirm yourself |
 | **Nodes** | Every node the radio has heard: names, hardware, hops, signal, battery, sensors, last position, and a history of each. Search and filter, and add your own label and note to any node |
-| **Settings** | Rate limits, queue length, AI-memory fallback, *Mesh AI* (mesh questions on or off, how long follow-ups are remembered), theme, temperature and distance units, backups, mesh data, the street map, CSV export of the log, demo data |
+| **Settings** | A **Security** tab (optional web password, extra host names), rate limits, queue length, AI-memory fallback, *Mesh AI* (mesh questions on or off, how long follow-ups are remembered), theme, temperature and distance units, backups, mesh data, the street map, CSV export of the log, demo data |
 
 Environment variables exist for deployment only: `LORAPEDIA_DATA` (data folder), `LORAPEDIA_HOST`,
 `LORAPEDIA_PORT`, and `LORAPEDIA_OLLAMA_URL` (where Ollama is, used for first-run defaults).
@@ -409,12 +409,17 @@ Map data © OpenStreetMap contributors, shown on the map.
 
 ## Security
 
-**The web interface has no password.** Anyone who can open it can change settings, delete the library, and start
+**The web interface has no password unless you set one** (Settings → Security). Without one, anyone who can open it can change settings, delete the library, and start
 downloads. So:
 
 - By default it listens on **this computer only** (`127.0.0.1`). The Docker setup is published the same way.
 - Only open it to your local network (`HOST=0.0.0.0` or changing the port mapping) on a network you trust.
 - **Never expose it to the internet.** If you need remote access, put it behind a VPN or an authenticating proxy.
+
+**The web interface can have a password** (Settings → Security; off by default). With one set, every API call and the live feed need a login; the password is stored only as a salted
+hash and wrong guesses are rate-limited. It is **not encrypted on the way**: over plain http on a shared network it can be read, so use https (a reverse proxy) or a VPN for anything beyond
+your own home network. Whether or not there is a password, pages are served with a strict Content-Security-Policy, requests from another site are refused (Host and Origin checks), and
+a name that is not an address, `localhost`, a single word or a `.local`/`.lan` name is refused unless you add it in Settings → Security.
 
 The **updater** container holds the Docker socket (root-equivalent on the host). It is separate from the app on purpose, listens only
 on the private compose network, accepts no parameters, and only installs signed releases of this repository; remove the `updater`
@@ -424,7 +429,12 @@ The full risk write-up (who could be misled, what data it keeps and where it goe
 [ETHICS.md](ETHICS.md).
 
 Text arriving from the mesh is untrusted input. LoRaPedia only ever turns it into a search and a text reply. The
-model has no tools and cannot run anything, so the worst outcome of a hostile question is a bad answer.
+model has no tools and cannot run anything, so the worst outcome of a hostile question is a bad answer. To keep even that rare, the question, the Wikipedia passages and earlier questions
+are cleaned and placed in marked data blocks, the instructions come after them, a fixed security note is added to the prompt, a question that orders the model about its instructions is
+refused, and the answer is stripped of links and markup and checked for a leaked prompt (tests: `backend/tests/test_safety.py`). This lowers the risk; it is not a guarantee.
+
+**Spam:** a sender whose messages arrive faster than the rate limit gets a "Slow down"; five such messages in a minute put them on a 10 minute **timeout** (one notice, then silence,
+commands included). Limits → Spam guard sets the numbers and Limits → On timeout lists who is on one.
 
 ## Troubleshooting
 

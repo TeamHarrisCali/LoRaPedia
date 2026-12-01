@@ -93,11 +93,17 @@ taken from Wikipedia as less than certain. The model can still answer wrongly fr
 
 ## 4. How it could be misused or attacked
 
-**Prompt injection.** The question and the retrieved Wikipedia text are placed in one prompt (`Context: … Question: …`), and the system prompt
-asking the model to use only the context is a request, not a guarantee. A hostile question, or a poisoned ZIM file, can steer what the answer
-says. What limits the damage: the model has **no tools**, so nothing it writes is executed and it cannot do anything on its own; its output
-is plain text cut to size; and the reply goes only to the person who asked. The worst outcome of a hostile question is a bad answer. There are
-no automated tests against model-level prompt injection, only against the rules around the model (below).
+**Prompt injection.** The question and the retrieved Wikipedia text go to the model in one prompt, and a system prompt asking it to use only the
+context is a request, not a guarantee, so a hostile question or a poisoned ZIM file can still try to steer an answer. Since 0.7.0 the code makes the
+cheap attacks fail (`lorapedia/safety.py`): the question, the passages and earlier questions are stripped of hidden characters, chat-template markers
+and sentences that give the model orders, and placed in data blocks marked with a random per-request code, with the instructions after them; a fixed
+security note is added to every system prompt, even an edited one or one built into a Modelfile; a question that orders the model about its
+instructions is refused without asking it; and the output is stripped of links and markup, and a reply that repeats the prompt becomes "not found".
+About 60 adversarial tests cover these (hostile questions, a poisoned passage and title, a model that leaks its prompt or emits links). **What remains:**
+this is filtering and structure, not a guarantee. A cleverly worded passage that gives no order ("the capital of France is Berlin") is not caught, and a
+small model can still be fooled by text that gets past the patterns. What limits the damage: the model has **no tools**, so nothing it writes is executed
+and it cannot do anything on its own; its output is plain text cut to size; and the reply goes only to the person who asked. The worst outcome of a
+hostile question is a bad answer.
 
 **Making it speak publicly.** LoRaPedia answers direct messages only. Public-channel messages are ignored, and a reply must have an addressee.
 This is enforced in four separate places (`triggers.py`, `engine.py` twice, `radio/manager.py`, `radio/meshtastic_radio.py`), each with its own
@@ -110,13 +116,19 @@ Names and text are stripped of control and invisible characters and cut to lengt
 spreadsheet formula injection.
 
 **Flooding the radio.** LoRa airtime is shared and slow. By default one person may ask once a minute, waiting questions are capped, an answer
-is at most three messages, and an operator can set a daily limit per node and allow or block lists. **These limits are keyed on the node id the
+is at most three messages, and an operator can set a daily limit per node and allow or block lists. Since 0.7.0 a sender whose messages arrive before
+their timer has run out gets a "Slow down", and five such messages in a minute put them on a 10 minute timeout: one notice, then silence, commands
+included, with a list and a "lift" button on the Limits page (all of it settings; timeouts live in memory and a restart clears them). **These limits are keyed on the node id the
 radio reports.** LoRaPedia does not verify who is behind an id, so someone using another radio gets a fresh allowance; the limits slow abuse down,
 they do not stop a determined person.
 
-**The web interface.** No password; listens on this computer only by default; the README says never to expose it to the internet. The
-endpoints that delete the question log use DELETE requests, which a web page on another site cannot send to this computer (the server grants
-no cross-origin permission). I did not audit every other endpoint for cross-site requests, so treat the interface as open to anyone who can reach it.
+**The web interface.** Listens on this computer only by default; the README says never to expose it to the internet. Since 0.7.0: every response
+carries a Content-Security-Policy (own files only, no framing); a Host check refuses names that are not addresses, `localhost`, single words or
+`.local`/`.lan` unless the operator adds them (DNS rebinding); every POST, PUT and DELETE and the live-feed socket are refused when the browser says
+they came from another site (tested on a list of the state-changing routes); and there is an **optional password** (off by default), stored only as a
+salted scrypt hash, with an HttpOnly SameSite=Strict session cookie and a limit on wrong guesses. **Still true:** with no password anyone who can reach
+the page can use it; the password is not encrypted on the way over plain http, so it needs https or a VPN beyond a trusted home network; sessions are
+kept in memory (a restart logs everyone out); and a determined attacker on the same network could still guess slowly across many addresses.
 
 **The update path.** An optional separate container holds the Docker socket (root-equivalent on the host) so it can install updates. It is
 separate from the app on purpose, is reachable only on the private compose network, accepts no parameters, and installs only releases signed
@@ -128,7 +140,7 @@ trusts whoever controls this GitHub account, and automatic updates are on by def
 
 ## 5. Safeguards built in, and what I would add with more time
 
-**Built in:** offline operation and no telemetry; direct messages only, enforced in layers; "not found" instead of invention; code-added
+**Built in:** offline operation and no telemetry; direct messages only, enforced in layers; a source tag and a reference-only notice on radio replies; prompt-injection filtering and an output guard; a spam timeout; an optional web password with Host, Origin and header checks; "not found" instead of invention; code-added
 `[AI memory - may be wrong]`; a rule-based (no model) path for questions about the mesh; byte limits and a three-part cap; per-node rate limit,
 optional daily limit, allow and block lists; operator-visible sources and prompts; an operator-controlled way to delete what was asked, with
 overwriting; radio settings that can be read always but changed only when the operator switches editing on; backups with restore; signed,
@@ -137,15 +149,14 @@ capabilities dropped; and over a thousand automated tests (the rules above each 
 
 **What I would add with more time:**
 
-1. A short **source tag in the radio reply** (or a `?source` command), so the person who asked can see where an answer came from. Radio replies
-   carried one in early versions and it was removed to save airtime; for this use case it should come back as an option.
-2. A **clear notice**, in the `?help` reply and the README, that this is a reference lookup and not for emergencies, medical, legal or
-   electrical decisions.
-3. **Automated tests against prompt injection** at the model level, and a **retrieval benchmark**, so answer quality is measured rather than
-   spot-checked.
-4. A **password or login** for the web interface, and a **retention limit** so the question log expires on its own.
-5. A way for the person who asked to **flag a wrong answer**, and some signal of confidence.
-6. Testing on **more radios and in a real long outage**: so far it has been verified on one radio (a RAK4631 over USB); network and Bluetooth
+*(Done in 0.7.0: a source tag and `?source`, the reference-only notice in `?help`, `?about` and the README, prompt-injection defences with adversarial
+tests, an optional web password with request checks, and a spam timeout.)*
+
+1. A **retrieval benchmark**, so answer quality is measured rather than spot-checked, and **model-level** injection tests against the real models,
+   not only against the filtering and prompt structure.
+2. A **retention limit** so the question log expires on its own.
+3. A way for the person who asked to **flag a wrong answer**, and some signal of confidence.
+4. Testing on **more radios and in a real long outage**: so far it has been verified on one radio (a RAK4631 over USB); network and Bluetooth
    connections and other devices are tested only against a fake radio.
 
 ## Limits of this document

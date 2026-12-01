@@ -5,6 +5,33 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.7.0-beta.1] - 2026-12-01
+
+A test version for the beta channel: **where an answer came from, protection against spam and against prompt injection, a password for the web interface, a Modelfile
+prompt, and a one-row top bar.** Compose file unchanged.
+
+### Added
+- **A source tag on radio answers**: a library answer ends with a short tag such as `[src:Quasar]`, and `?source` lists the articles of the last answer. On by default;
+  Radio → Replies turns the tag off. The tag always fits: if the answer leaves no room, its last words give way.
+- **A reference-only notice** in the `?help` reply, in a new `?about` reply, and in a box at the top of the README: not for emergencies or medical, legal or electrical decisions.
+- **A spam guard.** A message that arrives before its sender's timer (the rate limit) has run out counts as probable spam; the first gets "Slow down", and five inside a minute put the
+  sender on a **10 minute timeout**: one "Try again later, you're on timeout" notice, then silence, commands included, until it ends. The numbers are settings (Limits → Spam guard),
+  and the **On timeout** tab on the Limits page lists everyone on a timeout, with the time left and a button to lift it. On by default. Timeouts are kept in memory only.
+- **Protection against prompt injection.** The question, the retrieved passages and earlier questions are cleaned (hidden characters, chat-template markers, sentences that give the
+  model orders) and put in marked data blocks with a random per-request code, with the instructions after them; a fixed security note is added to every system prompt, even an edited
+  one; a question that orders the model about its instructions is refused without asking the model; and the model's output is stripped of links and markup, and a reply that repeats the
+  prompt becomes "not found". 60+ adversarial tests (`backend/tests/test_safety.py`).
+- **Web interface security.** Security headers (a Content-Security-Policy that allows only the page's own files, no framing, no sniffing); a Host check that refuses DNS-rebinding names;
+  a same-origin check on every POST, PUT and DELETE and on the live-feed socket; and an **optional password** (Settings → Security; off by default) with a login page, sessions in
+  an HttpOnly SameSite cookie, the password kept only as a salted scrypt hash, and a limit on wrong guesses. Settings → Security also lists extra names the page may be opened by.
+- **A Modelfile prompt** (Model → Tuning and prompt → Modelfile): write only the prompt; `FROM <the chosen model>` is filled in. The button builds a real Ollama model
+  (`lorapedia-<model>`) from it, and the node answers with that model. If the built model disappears, the node carries on with the base model and the same prompt.
+
+### Changed
+- **One-row top bar**: the sections sit beside the logo, the status readouts on the right, and the "Go to…" button is gone from the desktop bar (Ctrl+K and `/` still work).
+- A question that arrives inside a sender's cooldown now gets "Slow down" instead of the "Queued" note (it is still queued or refused as before).
+- The page's theme script moved to its own file (`/theme-init.js`) so the page can forbid inline scripts.
+
 ## [0.6.0] - 2026-11-30
 
 **Moving a library between computers, a calmer and clearer interface, and a risk write-up.** This is [0.6.0-beta.4] promoted to stable after testing on a real node; the details
