@@ -295,8 +295,10 @@ answer is made to fit like this:
 
 **Long answers.** If an answer genuinely needs more room, LoRaPedia can send it as numbered parts like `(1/3)`,
 each within the limit, up to a **maximum number of parts you set** (default 3). Parts go out one after another
-with a pause between them, or the first part goes out and the rest wait for `?more`. Turn this off to always
-send one message.
+with a pause between them, or the first part goes out and the rest wait for `?more`. Parts go out **one at a time**: the next is sent only after the radio reports the
+previous one **delivered** (Radio → Replies turns this off, and sets how long to wait, 60 s by default). If no acknowledgement comes in time, or delivery fails, the
+rest is **held for `?more`** instead of being sent to someone out of range; the person sees `(1/3)` and can ask for the rest when they are back. While it waits, other
+questions wait their turn. The simulator has no acknowledgements and never waits. Turn long answers off to always send one message.
 
 **Fair use of the airwaves.** Each node is limited to **1 question per 60 seconds** by default. A question that comes
 too soon is **not rejected**: it is held and answered when its turn comes, and the asker gets a short

@@ -42,6 +42,10 @@ class Settings(BaseModel):
     max_parts: int = Field(3, ge=1, le=9)  # admin cap on parts per answer
     auto_send_parts: bool = True  # False: send part 1, rest on "?more"
     send_delay_s: float = Field(5.0, ge=0, le=120)  # airtime courtesy between sends
+    # A split answer goes out one message at a time: the next part is sent only after the radio reports the previous one delivered. If no acknowledgement
+    # arrives within ack_wait_s (or it failed), the rest is held for ?more instead of being sent into the void.
+    wait_for_ack: bool = True
+    ack_wait_s: int = Field(60, ge=5, le=300)
     # When the whole library is indexed and still has nothing, answer from the model's memory, marked as a guess.
     ai_fallback: bool = True
     # When the first search finds little, or the model says the passages do not help, ask the model for better search words ("I broke my arm, what do I

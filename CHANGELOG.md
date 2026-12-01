@@ -10,6 +10,9 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 A test version for the beta channel: **a better search for everyday questions, and the AI answers when the library has nothing.**
 
 ### Changed
+- **A split answer waits for each part to be delivered.** Part 1 goes out, and part 2 is sent only after the radio reports part 1 delivered (and so on). If no acknowledgement
+  arrives within the wait (60 s by default; Radio → Replies) or delivery fails, the remaining parts are held and a `?more` sends them, rather than spending airtime on someone out of
+  range. A neighbour heard passing the message on counts as enough when the wait runs out. While it waits, other questions wait their turn. Off: Radio → Replies. The simulator never waits.
 - **Questions asked the way people talk now find the right article.** "I broke my arm, what do I do?" shares almost no words with the *Fracture* or *First aid* articles. When the
   first search finds little (nothing, or only passages that share under half the question's words), or the model says the passages do not help, LoRaPedia gets a few
   encyclopedia search words ("fracture broken bone first aid splint treatment"), searches again, and answers from what that finds. For about two dozen common emergencies and survival

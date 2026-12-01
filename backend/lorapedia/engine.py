@@ -88,6 +88,7 @@ class Engine:
         mesh_ask: MeshAsker | None = None,
         operator: Callable[[Packet, Settings], Awaitable[bool]] | None = None,
         wall: Callable[[], float] = time.time,
+        wait_for: Callable[[Awaitable, float], Awaitable] = asyncio.wait_for,
     ) -> None:
         # "complete"/"covered": every article is searchable, so "no match" is definitive. "partial": still indexing.
         self._library_state = library_state
@@ -99,6 +100,9 @@ class Engine:
         self.limiter = RateLimiter(clock)
         self.queue: asyncio.Queue[Job] = asyncio.Queue()
         self._more: dict[str, list[str]] = {}  # sender -> parts not yet sent
+        self._wait_for = wait_for
+        self._ack_events: dict[int, asyncio.Event] = {}  # packet id -> set when the radio says delivered or failed
+        self._ack_states: dict[int, str] = {}  # packet id -> the latest thing the radio said about it
         self._delayed: set[asyncio.Task] = set()  # questions waiting out their node's cooldown
         self.mesh_ask = mesh_ask  # questions about the mesh itself, answered without the model
         # Hands a message that belongs to one of the operator's chats to the Messages page (True = it was taken). All the engine ever gets
@@ -577,7 +581,40 @@ class Engine:
             if packet_id is not None:
                 self.store.delivery_sent(packet_id, to, part=i)
                 ids.append(packet_id)
+                if s.wait_for_ack and i < len(send_now) - 1:
+                    outcome = await self._wait_for_ack(packet_id, s.ack_wait_s)
+                    if outcome not in ("delivered", "relayed"):
+                        # Not acknowledged (or failed): the person may be out of range. Do not spend more airtime on them; "?more" sends the rest.
+                        self._more[packet.sender_id] = send_now[i + 1:]
+                        log.info("part %d to %s was not acknowledged (%s): the rest is held for ?more", i + 1, to, outcome)
+                        break
         return ids
+
+    def delivery_changed(self, packet_id: int, state: str) -> None:
+        """The radio told us what became of a message we sent (called from the event loop): wakes whatever is waiting to send the next part."""
+        self._ack_states[packet_id] = state
+        event = self._ack_events.get(packet_id)
+        if event and state in ("delivered", "failed"):
+            event.set()
+        if len(self._ack_states) > 500:  # only the ones being waited for matter; keep this from growing for ever
+            for old in list(self._ack_states)[:250]:
+                if old not in self._ack_events:
+                    self._ack_states.pop(old, None)
+
+    async def _wait_for_ack(self, packet_id: int, seconds: float) -> str:
+        """Wait until the message is delivered (or fails, or `seconds` pass). "delivered", "relayed" (a neighbour was heard passing it on), "failed" or "none"."""
+        known = self._ack_states.get(packet_id) or self.store.delivery_states([packet_id]).get(packet_id, {}).get("state")
+        if known in ("delivered", "failed"):
+            return known
+        event = self._ack_events[packet_id] = asyncio.Event()
+        try:
+            await self._wait_for(event.wait(), seconds)
+        except asyncio.TimeoutError:
+            pass
+        finally:
+            self._ack_events.pop(packet_id, None)
+        state = self._ack_states.pop(packet_id, None) or self.store.delivery_states([packet_id]).get(packet_id, {}).get("state")
+        return state if state in ("delivered", "relayed", "failed") else "none"
 
     async def _publish(self, event: dict) -> None:
         if self._emit:

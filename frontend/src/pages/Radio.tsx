@@ -82,6 +82,17 @@ export function Radio() {
             </Field>
             <Toggle checked={draft.auto_send_parts} onChange={(v) => set({ auto_send_parts: v })} label="Send all parts automatically"
               help="Off: send part 1 and let the person reply ?more for the rest. Better on busy meshes." />
+            {draft.auto_send_parts && (
+              <>
+                <Toggle checked={draft.wait_for_ack} onChange={(v) => set({ wait_for_ack: v })} label="Wait for each part to be acknowledged before sending the next"
+                  help="The next part goes out only after the radio reports the last one delivered. If there is no acknowledgement in time, the rest waits for ?more instead of being sent to someone out of range. Needs a real radio: the simulator never waits." />
+                {draft.wait_for_ack && (
+                  <Field label={`Wait up to ${draft.ack_wait_s}s for each acknowledgement`} htmlFor="ackwait" help="Other questions wait their turn meanwhile.">
+                    <input id="ackwait" type="range" min={5} max={300} step={5} value={draft.ack_wait_s} onChange={(e) => set({ ack_wait_s: Number(e.target.value) })} />
+                  </Field>
+                )}
+              </>
+            )}
           </div>
         )}
         <Field label={`Pause between messages: ${draft.send_delay_s}s`} htmlFor="delay" help="Gives other nodes airtime. LoRa is slow and shared; 5s or more is polite.">

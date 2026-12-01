@@ -186,6 +186,7 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     mesh = MeshService(mesh_store, settings, radio_nodes=lambda: radio.nodes(), my_id=lambda: radio.node_id)
     def on_delivery(packet_id: int, state: str, detail: str | None) -> None:
         """The radio learned what became of a message we sent (on the event loop): record it and tell the open pages."""
+        engine.delivery_changed(packet_id, state)  # a held-up answer can send its next part
         if store.delivery_update(packet_id, state, detail):
             asyncio.ensure_future(broadcast({"type": "delivery", "packet_id": packet_id, "state": state, "detail": detail}))
 
