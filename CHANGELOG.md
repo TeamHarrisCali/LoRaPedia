@@ -5,6 +5,12 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+**Hover a source to read the passage it came from.** This is [0.11.0-beta.1] promoted to stable; the details are in its section below. In the Live Feed and the Recent list, each source in the
+"from …" line shows the passage of the library the answer was drawn from (text, section, search score) when you hover it, and the Model page's Try-it box does the same. Nothing else changed
+since 0.10.0. The compose file is unchanged: update the image from Settings → Updates (or let the node do it). Nodes on the beta channel move up to this release by themselves.
+
 ## [0.11.0-beta.1] - 2026-12-01
 
 A test version for the beta channel: **hover a source to read the passage it came from.** Interface only, apart from keeping each passage's section. Compose file unchanged.
