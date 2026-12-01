@@ -3,8 +3,8 @@ import { NodePicker } from "../components/NodePicker";
 import { Pager } from "../components/Pager";
 import { SaveBar } from "../components/SaveBar";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
-import { Badge, Button, Card, Field, PageHeader, SectionTitle } from "../components/ui";
-import { api } from "../lib/api";
+import { Badge, Button, Card, Field, PageHeader, SectionTitle, Toggle } from "../components/ui";
+import { api, errorText } from "../lib/api";
 import { timeAgo } from "../lib/format";
 import { useDraft, useSettings } from "../lib/settings";
 import { useToast } from "../lib/toast";
@@ -12,7 +12,7 @@ import type { LimitNode, LimitsData } from "../lib/types";
 import { usePaged } from "../lib/usePaged";
 import { usePoll } from "../lib/usePoll";
 
-const TABS = [{ id: "all", label: "Everyone" }, { id: "today", label: "Asked today" }, { id: "blocked", label: "Blocked" }, { id: "allowed", label: "Allowed" }, { id: "own", label: "Own limit" }];
+const TABS = [{ id: "all", label: "Everyone" }, { id: "today", label: "Asked today" }, { id: "timeout", label: "On timeout" }, { id: "blocked", label: "Blocked" }, { id: "allowed", label: "Allowed" }, { id: "own", label: "Own limit" }];
 const NODE_ID = /^![0-9a-f]{8}$/;
 
 export function Limits() {
@@ -27,7 +27,7 @@ export function Limits() {
 
   const nodes = useMemo<LimitNode[]>(() => {
     const have = new Set(data.data?.nodes.map((n) => n.id));
-    const blank = (id: string): LimitNode => ({ id, name: id, last_heard: null, asked_today: 0, asked_total: 0, last_asked: null, custom_cap: null, cap: 0, blocked: false, allowed: false });
+    const blank = (id: string): LimitNode => ({ id, name: id, last_heard: null, asked_today: 0, asked_total: 0, last_asked: null, custom_cap: null, cap: 0, blocked: false, allowed: false, strikes: 0, timeout_left: null });
     return [...extra.filter((id) => !have.has(id)).map(blank), ...(data.data?.nodes ?? [])].map((n) => ({
       ...n, blocked: draft ? draft.blocklist.includes(n.id) : n.blocked, allowed: draft ? draft.allowlist.includes(n.id) : n.allowed,
       custom_cap: draft ? (draft.node_daily_limits[n.id] ?? null) : n.custom_cap,
@@ -35,13 +35,13 @@ export function Limits() {
   }, [data.data, extra, draft]);
 
   const counts: Record<string, number> = useMemo(() => ({
-    all: nodes.length, today: nodes.filter((n) => n.asked_today > 0).length, blocked: nodes.filter((n) => n.blocked).length,
+    all: nodes.length, today: nodes.filter((n) => n.asked_today > 0).length, timeout: nodes.filter((n) => n.timeout_left !== null).length, blocked: nodes.filter((n) => n.blocked).length,
     allowed: nodes.filter((n) => n.allowed).length, own: nodes.filter((n) => n.custom_cap !== null).length,
   }), [nodes]);
 
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const keep: Record<string, (n: LimitNode) => boolean> = { all: () => true, today: (n) => n.asked_today > 0, blocked: (n) => n.blocked, allowed: (n) => n.allowed, own: (n) => n.custom_cap !== null };
+    const keep: Record<string, (n: LimitNode) => boolean> = { all: () => true, today: (n) => n.asked_today > 0, timeout: (n) => n.timeout_left !== null, blocked: (n) => n.blocked, allowed: (n) => n.allowed, own: (n) => n.custom_cap !== null };
     return nodes.filter((n) => keep[tab](n) && words.every((w) => `${n.name} ${n.id}`.toLowerCase().includes(w)));
   }, [nodes, tab, q]);
   const paged = usePaged(shown, 12, `${tab}|${q}`);
@@ -54,6 +54,9 @@ export function Limits() {
     if (raw.trim() === "") delete next[id]; else next[id] = Math.max(0, Math.min(1000, Math.round(Number(raw)) || 0));
     set({ node_daily_limits: next });
   };
+  async function liftTimeout(id: string) {
+    try { await api.del(`/api/limits/timeouts/${encodeURIComponent(id)}`); toast.success("Timeout lifted."); await data.reload(); } catch (e) { toast.error(errorText(e)); }
+  }
   async function saveAll() { if (await save()) { await reload(); await data.reload(); toast.success("Limits saved."); } }
   function add() { if (NODE_ID.test(adding)) { setExtra((e) => [...new Set([adding, ...e])]); setTab("all"); setQ(adding); setAdding(""); } }
 
@@ -69,6 +72,21 @@ export function Limits() {
           </Field>
         </div>
         {draft.allowlist.length > 0 && <p className="text-sm text-amber-text" role="status">Only the {draft.allowlist.length} allowed node{draft.allowlist.length === 1 ? "" : "s"} below are answered; everyone else is ignored. Turn every “Allow” off to answer everyone again.</p>}
+      </Card>
+
+      <Card className="mb-5">
+        <SectionTitle hint="A message that arrives before its sender's timer (the rate limit in Settings) has run out counts as probable spam. The first gets a &quot;Slow down&quot;; enough of them put the sender on a timeout.">Spam guard</SectionTitle>
+        <Toggle checked={draft.spam_guard} onChange={(v) => set({ spam_guard: v })} label="Put senders who flood the node on a timeout" />
+        {draft.spam_guard && (
+          <>
+            <div className="grid gap-x-6 sm:grid-cols-3">
+              <Field label="Probable-spam messages before a timeout" htmlFor="sg-n"><input id="sg-n" type="number" min={2} max={50} className="field" value={draft.spam_strikes} onChange={(e) => set({ spam_strikes: Math.max(2, Math.min(50, Math.round(Number(e.target.value)) || 5)) })} /></Field>
+              <Field label="…within this many seconds" htmlFor="sg-w"><input id="sg-w" type="number" min={10} max={3600} className="field" value={draft.spam_window_s} onChange={(e) => set({ spam_window_s: Math.max(10, Math.min(3600, Math.round(Number(e.target.value)) || 60)) })} /></Field>
+              <Field label="Timeout length (minutes)" htmlFor="sg-m" help="Then: one notice, and no answers, not even to ?ping, until it ends."><input id="sg-m" type="number" min={1} max={1440} className="field" value={draft.spam_timeout_min} onChange={(e) => set({ spam_timeout_min: Math.max(1, Math.min(1440, Math.round(Number(e.target.value)) || 10)) })} /></Field>
+            </div>
+            <Toggle checked={draft.spam_warn} onChange={(v) => set({ spam_warn: v })} label='Say "Slow down" on the first one' />
+          </>
+        )}
       </Card>
 
       <Card className="mb-5">
@@ -98,7 +116,7 @@ export function Limits() {
                       const full = cap > 0 && n.asked_today >= cap;
                       return (
                         <tr key={n.id} className="border-t border-line align-middle">
-                          <td className="py-2 pr-3"><span className="font-medium">{n.name}</span><span className="block font-mono text-xs text-muted">{n.id}{n.last_asked ? ` · asked ${timeAgo(n.last_asked)}` : n.last_heard ? ` · heard ${timeAgo(n.last_heard)}` : ""}</span></td>
+                          <td className="py-2 pr-3"><span className="font-medium">{n.name}</span>{n.timeout_left !== null && <span className="block text-xs text-amber-text">On timeout, {Math.floor(n.timeout_left / 60)}:{String(n.timeout_left % 60).padStart(2, "0")} left <button type="button" className="ml-1 underline" onClick={() => void liftTimeout(n.id)}>Lift it</button></span>}{n.timeout_left === null && n.strikes > 0 && <span className="block text-xs text-amber-text">{n.strikes} probable spam message{n.strikes === 1 ? "" : "s"} just now</span>}<span className="block font-mono text-xs text-muted">{n.id}{n.last_asked ? ` · asked ${timeAgo(n.last_asked)}` : n.last_heard ? ` · heard ${timeAgo(n.last_heard)}` : ""}</span></td>
                           <td className="pr-3"><span className={full ? "font-semibold text-amber-text" : ""}>{n.asked_today}{cap > 0 ? ` of ${cap}` : ""}</span>{full && <> <Badge tone="amber">limit reached</Badge></>}<span className="block text-xs text-muted">{n.asked_total} in all</span></td>
                           <td className="pr-3"><input aria-label={`Own daily limit for ${n.name}`} type="number" min={0} max={1000} className="field w-24" placeholder={defaultCap > 0 ? String(defaultCap) : "none"} value={n.custom_cap ?? ""} onChange={(e) => setOwn(n.id, e.target.value)} /></td>
                           <td className="pr-3"><input type="checkbox" role="switch" aria-label={`Block ${n.name}`} className="h-5 w-5" checked={n.blocked} onChange={(e) => set({ blocklist: flip(draft.blocklist, n.id, e.target.checked) })} /></td>

@@ -24,6 +24,10 @@ class RateLimiter:
         hits.append(now)
         return 0
 
+    def clear(self, node: str) -> None:
+        """Forget a node's hits and reserved slots (it was put on a timeout: whatever was waiting for it is dropped)."""
+        self._hits.pop(node, None)
+
     def pending(self, node: str) -> int:
         """How many reserved slots for this node are still in the future (questions waiting their turn)."""
         now = self._clock()

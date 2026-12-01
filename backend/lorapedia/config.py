@@ -79,6 +79,13 @@ class Settings(BaseModel):
     queue_when_limited: bool = True  # hold a too-soon question and answer it on its turn, not reply "busy"
     max_queued_per_node: int = Field(3, ge=1, le=10)  # most questions one node may have waiting
     ack_queued: bool = True  # send a short "queued, answer in ~Ns" so the asker knows it was received
+    # Spam guard. A message that arrives before its sender's timer (the rate limit window) has run out is a "strike" (probable spam). The first strike of a
+    # burst is answered with "Slow down"; `spam_strikes` strikes inside `spam_window_s` put the sender on a timeout: they get one notice and are then not answered at all.
+    spam_guard: bool = True
+    spam_strikes: int = Field(5, ge=2, le=50)
+    spam_window_s: int = Field(60, ge=10, le=3600)
+    spam_timeout_min: int = Field(10, ge=1, le=1440)
+    spam_warn: bool = True
     rate_limit_queries: int = Field(1, ge=0)
     rate_limit_window_s: int = Field(60, ge=1)
     queue_max: int = Field(20, ge=1)

@@ -12,6 +12,7 @@ export interface Settings {
   send_delay_s: number;
   ai_fallback: boolean;
   source_tag: boolean;
+  spam_guard: boolean; spam_strikes: number; spam_window_s: number; spam_timeout_min: number; spam_warn: boolean;
   auto_backup: boolean;
   temperature_unit: "C" | "F";
   map_tiles: boolean;
@@ -264,6 +265,6 @@ export interface RcSaved { changed: RcChange[]; message: string; restarting?: bo
 
 export interface LimitNode {
   id: string; name: string; last_heard: number | null; asked_today: number; asked_total: number; last_asked: number | null;
-  custom_cap: number | null; cap: number; blocked: boolean; allowed: boolean;
+  custom_cap: number | null; cap: number; blocked: boolean; allowed: boolean; strikes: number; timeout_left: number | null;
 }
 export interface LimitsData { default_cap: number; allowlist_active: boolean; nodes: LimitNode[] }

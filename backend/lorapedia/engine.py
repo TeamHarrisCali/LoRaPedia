@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
+import math
 import re
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
@@ -33,6 +35,8 @@ FALLBACK_SYSTEM = (
 )
 HELP_TEXT = "Ask by DM: offline Wikipedia, or the mesh (nodes, battery). ?about ?source ?more ?stats ?ping ?reset. Reference only, can be wrong: not for emergencies."
 ABOUT_TEXT = "LoRaPedia: an offline reference lookup. Answers can be wrong or cut short. Not for emergencies or medical, legal or electrical decisions."
+SPAM_WARNING = "Slow down. One question at a time, please."
+TIMEOUT_NOTICE = "Too many messages. Try again later, you're on timeout."
 SOURCE_TITLE_BYTES = 20  # the longest article title put in a reply's source tag
 MORE_HINT = " ?more"
 CHUNK_CHARS = 700  # per-chunk context cap so small models stay fast
@@ -99,6 +103,10 @@ class Engine:
         self._quota: dict[str, int] = {}
         self._notified: set[str] = set()  # told today that the limit is reached (told once: more would cost airtime too)
         self.memory = ConversationMemory(clock)  # each sender's last few answered questions, for follow-ups; RAM only
+        self._strikes: dict[str, deque[float]] = {}  # per sender: when each "probable spam" message arrived (inside the window)
+        self._timeouts: dict[str, float] = {}  # per sender: when the timeout ends (this engine's clock)
+        self._warned: set[str] = set()  # told "Slow down" in the current burst
+        self._cmd_hits: dict[str, deque[float]] = {}
         self._last_sources: dict[str, list[str]] = {}  # the articles behind each sender's last answer, for "?source" (RAM only, newest 200 senders)
 
     # ---- intake -------------------------------------------------------------------------
@@ -117,11 +125,16 @@ class Engine:
             return "ignored"
         if s.allowlist and packet.sender_id not in s.allowlist:
             return "ignored"
+        if s.spam_guard and self._on_timeout(packet.sender_id):
+            return "timeout"  # nothing at all, commands included, until the timeout is over
         parsed = parse_message(packet.text, packet.is_dm, s.trigger_prefixes)
         if parsed.kind == "ignore":
             return "ignored"
 
         if parsed.kind == "command":
+            if s.spam_guard and self._command_flood(packet.sender_id, s):
+                verdict = self._spam(packet, s)
+                return "timeout" if verdict == "timeout" else "flood"  # a flood of commands is dropped without an answer
             self.queue.put_nowait(Job(packet, reply=self._command_reply(parsed.text, packet, s)))
             return "command"
 
@@ -143,26 +156,99 @@ class Engine:
         if s.queue_when_limited and s.rate_limit_queries > 0:
             waiting = self.limiter.pending(node)
             if waiting >= s.max_queued_per_node:  # a cap keeps one node from filling the whole queue
-                self.queue.put_nowait(Job(packet, reply=f"Busy: {waiting} of your questions are already waiting."))
-                return "rate_limited"
+                verdict = self._spam(packet, s)
+                if verdict is None:
+                    self.queue.put_nowait(Job(packet, reply=f"Busy: {waiting} of your questions are already waiting."))
+                return "timeout" if verdict == "timeout" else "rate_limited"
             wait = self.limiter.reserve(node, s.rate_limit_queries, s.rate_limit_window_s)
             if wait:
+                verdict = self._spam(packet, s)  # it arrived before this sender's timer ran out
+                if verdict == "timeout":
+                    return "timeout"
                 job = Job(packet, question=parsed.text)
                 task = asyncio.create_task(self._release(job, wait))
                 self._delayed.add(task)
                 task.add_done_callback(self._delayed.discard)
-                if s.ack_queued:
+                if s.ack_queued and verdict is None:  # a "Slow down" warning replaces the "Queued" note: one message, not two
                     self.queue.put_nowait(Job(packet, reply=f"Queued. Answer in about {wait}s."))
                 self._quota[node] = self._asked_today(node) + 1
                 return "delayed"
         else:
             wait = self.limiter.check(node, s.rate_limit_queries, s.rate_limit_window_s)
             if wait:
-                self.queue.put_nowait(Job(packet, reply=f"Busy, try again in {wait}s."))
-                return "rate_limited"
+                verdict = self._spam(packet, s)
+                if verdict is None:
+                    self.queue.put_nowait(Job(packet, reply=f"Busy, try again in {wait}s."))
+                return "timeout" if verdict == "timeout" else "rate_limited"
         self.queue.put_nowait(Job(packet, question=parsed.text))
         self._quota[node] = self._asked_today(node) + 1
         return "queued"
+
+    # ---- spam guard ---------------------------------------------------------------------
+
+    def _on_timeout(self, node: str) -> bool:
+        until = self._timeouts.get(node)
+        if until is None:
+            return False
+        if self._clock() >= until:
+            self._timeouts.pop(node, None)
+            self._strikes.pop(node, None)
+            self._warned.discard(node)
+            return False
+        return True
+
+    def _spam(self, packet: Packet, s: Settings) -> str | None:
+        """A message arrived before its sender's timer ran out: record a strike. Returns "timeout" (the sender was just put on a timeout, one notice queued),
+        "warned" ("Slow down" queued, the caller should not also send its own note), or None (guard off, or a strike that needs no message)."""
+        if not s.spam_guard:
+            return None
+        node, now = packet.sender_id, self._clock()
+        q = self._strikes.setdefault(node, deque())
+        while q and now - q[0] >= s.spam_window_s:
+            q.popleft()
+        if not q:
+            self._warned.discard(node)
+        q.append(now)
+        if len(q) >= s.spam_strikes:
+            self._timeouts[node] = now + s.spam_timeout_min * 60
+            q.clear()
+            self._warned.discard(node)
+            self.limiter.clear(node)  # whatever was waiting its turn is dropped when its time comes (see _release and process)
+            self.queue.put_nowait(Job(packet, reply=TIMEOUT_NOTICE))
+            log.info("spam guard: %s is on a timeout for %d minutes", node, s.spam_timeout_min)
+            return "timeout"
+        if s.spam_warn and node not in self._warned:
+            self._warned.add(node)
+            self.queue.put_nowait(Job(packet, reply=SPAM_WARNING))
+            return "warned"
+        return None
+
+    def _command_flood(self, node: str, s: Settings) -> bool:
+        """The sender has already sent `spam_strikes` commands inside the window: the next one is flooding."""
+        now = self._clock()
+        q = self._cmd_hits.setdefault(node, deque())
+        while q and now - q[0] >= s.spam_window_s:
+            q.popleft()
+        flooding = len(q) >= s.spam_strikes
+        if not flooding:
+            q.append(now)
+        return flooding
+
+    def timeouts(self) -> list[dict]:
+        """Who is on a timeout and for how long yet, soonest to end first."""
+        now = self._clock()
+        return sorted(({"id": n, "seconds_left": max(1, math.ceil(u - now))} for n, u in list(self._timeouts.items()) if self._on_timeout(n)), key=lambda r: r["seconds_left"])
+
+    def clear_timeout(self, node: str) -> bool:
+        was = node in self._timeouts
+        self._timeouts.pop(node, None)
+        self._strikes.pop(node, None)
+        self._warned.discard(node)
+        return was
+
+    def strike_counts(self, window_s: float) -> dict[str, int]:
+        now = self._clock()
+        return {n: c for n, q in self._strikes.items() if (c := sum(1 for t in q if now - t < window_s))}
 
     def midnight(self) -> float:
         t = time.localtime(self._wall())
@@ -193,6 +279,8 @@ class Engine:
     async def _release(self, job: Job, wait: float) -> None:
         """Hold a question until its node's cooldown is over, then let it join the queue."""
         await self._sleep(wait)
+        if self._on_timeout(job.packet.sender_id):
+            return  # the sender was put on a timeout while this waited
         self.queue.put_nowait(job)
 
     @staticmethod
@@ -251,6 +339,8 @@ class Engine:
 
     async def process(self, job: Job) -> None:
         s = self._settings()
+        if job.question is not None and s.spam_guard and self._on_timeout(job.packet.sender_id):
+            return  # a question that was already waiting when its sender was put on a timeout is dropped, not answered
         if job.question is None:
             # Canned replies (help/stats/busy/more) are clamped too: the byte limit is a hard guarantee.
             room = s.byte_limit
