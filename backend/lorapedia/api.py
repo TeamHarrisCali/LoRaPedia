@@ -134,6 +134,8 @@ class IndexStart(BaseModel):
     mode: str = "fast"  # "fast": opening chunk of every article first, then the rest. "all": article by article
 
 
+TOO_CLOSE_DBM = -35  # a LoRa signal stronger than this (normal links are -60 to -120) overloads the receiver
+log = logging.getLogger(__name__)
 _NON_RADIO_OPTIONS = {"http_transport", "github_transport", "updater_transport", "environ"}
 
 
@@ -186,9 +188,23 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     mesh_store = MeshStore(data / "mesh.db")
     tiles = TileCache(data / "tiles")
     mesh = MeshService(mesh_store, settings, radio_nodes=lambda: radio.nodes(), my_id=lambda: radio.node_id)
+    def too_close_hint(packet_id: int, detail: str | None) -> str | None:
+        """A failed delivery to a node heard at an extremely strong signal usually means the two radios are overloading each other (touching, or a metre apart):
+        the receiver cannot decode well, so acknowledgements are lost although the node is right there. Say so, with its numbers, where the failure is shown."""
+        to = store.delivery_states([packet_id]).get(packet_id, {}).get("to")
+        node = next((n for n in mesh_store.nodes() if n["node_id"] == to), None) if to else None
+        rssi = node.get("rssi") if node else None
+        if rssi is None or rssi < TOO_CLOSE_DBM:
+            return detail
+        note = f"its signal here was {rssi:.0f} dBm, so strong that the radios may be overloading each other: move them a few metres apart"
+        log.info("delivery to %s failed; %s", to, note)
+        return f"{detail}; {note}" if detail else note
+
     def on_delivery(packet_id: int, state: str, detail: str | None) -> None:
         """The radio learned what became of a message we sent (on the event loop): record it and tell the open pages."""
         engine.delivery_changed(packet_id, state)  # a held-up answer can send its next part
+        if state == "failed":
+            detail = too_close_hint(packet_id, detail)
         if store.delivery_update(packet_id, state, detail):
             asyncio.ensure_future(broadcast({"type": "delivery", "packet_id": packet_id, "state": state, "detail": detail}))
 

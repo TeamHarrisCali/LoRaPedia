@@ -460,6 +460,7 @@ commands included; everything they send is dropped until it is over, and they ge
 | **"Permission denied" on the serial port** | Add your user to the serial group (`sudo usermod -aG dialout $USER`, or `uucp` on Arch) and log out and in. In Docker the container learns the device's group when it starts: run `docker compose restart lorapedia`. |
 | **"The serial port is busy"** | Another program has it: the Meshtastic app or CLI, or ModemManager on Linux. Close them, or stop ModemManager (`sudo systemctl stop ModemManager`). |
 | **"Several radios found"** | Choose *USB, choose the port* and pick one. |
+| **Replies sometimes fail "no acknowledgement after the retries" with the phone right next to the radio** | Radios placed side by side hear each other at an extreme signal (-7 to -30 dBm; normal links are -60 to -120) and the receiver overloads, so acknowledgements are lost. Move them a few metres apart (or to different rooms) for testing. The failure text in the Live Feed says so when the signal was stronger than -35 dBm. |
 | **Radio connects but nobody gets answers** | The node answers **direct messages only**: send the question to this node directly, not in a channel. Look at the Live Feed to see whether the question arrived. |
 | **"LLM not ready" / "Cannot reach Ollama"** | Start Ollama (`ollama serve`, or the `ollama` container). In Docker the address is `http://ollama:11434`. See the Model page. |
 | **"Model … is not installed"** | Install it from the Model page, or `ollama pull <name>`. |

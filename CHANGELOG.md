@@ -5,6 +5,15 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.9.0-beta.3] - 2026-12-01
+
+A test version for the beta channel, from reading the first real logs: **acknowledgements that fail although the device is right next to the radio.** Compose file unchanged.
+
+### Added
+- **A failed delivery now says when the radios are too close.** In the logs, 12 of 54 messages to the two test devices got no acknowledgement; both had been heard at -7 to -26 dBm
+  (normal links are -60 to -120), with a signal-to-noise ratio of only 6 dB, which is what an overloaded receiver looks like. When a delivery fails to a node whose last signal was stronger than
+  -35 dBm, the Live Feed's failure text and the log now add the signal and "move them a few metres apart". Nothing about sending changed: this is a hint about a cause that software cannot fix.
+
 ## [0.9.0-beta.2] - 2026-12-01
 
 A test version for the beta channel, from a test with two devices flooding the node. Compose file unchanged.
