@@ -267,15 +267,18 @@ real radio connected, never from the simulator). Everyone on that channel hears 
 is not acknowledged, so there is no delivery report. The web interface has no password: while this is on, anyone who can open the page
 could post, so leave it off unless only you can reach it.
 
-**When Wikipedia has nothing.** If a question matches no article, LoRaPedia does not just say "not found". Once every
-article is searchable (after pass 1), it asks the language model to answer **from its own memory**, and the reply
+**Finding the best fit.** People do not ask the way articles are titled: "I broke my arm, what do I do?" has almost nothing in common with *Fracture* or *First aid*. When the
+first search finds little, or the model says the passages do not help, LoRaPedia asks the model for a few encyclopedia search words (here something like "fracture broken bone first aid
+splint treatment"), searches again and answers from what that finds, with the usual `[src:...]` tag. This costs one short extra model call, only when needed, and can be turned off under
+*Settings → Answers*. The Try-it box on the Model page shows the words it used.
+
+**When Wikipedia has nothing.** If, even after that second look, a question matches no article, LoRaPedia does not just say "not found". It asks the language model to answer **from its own memory**, and the reply
 always starts with **`[AI memory - may be wrong]`**. That warning is added by the program, not left to the model. A guess
 continues over several messages like any other answer (up to your *max parts*), and a guess that comes out too long is rewritten once
 to fit rather than cut off in mid-sentence.
 A small model gets facts wrong, so treat these as hints: the model is told to say "I don't know" rather than guess,
-and to keep medical, legal and safety questions general. While indexing is still on pass 1, an unmatched question
-gets "Not found yet: my library is still being indexed" instead, because the article may simply not be indexed yet.
-Turn this off under *Settings → Answers* to get a plain "not found". Guesses are marked "AI memory, unverified" in the
+and to keep medical, legal and safety questions general. This also applies while indexing is still on pass 1 (the guess is marked the same way, and the
+article may simply not be indexed yet). Turn this off under *Settings → Answers* to get a plain "not found" (or "Not found yet: my library is still being indexed" during pass 1). Guesses are marked "AI memory, unverified" in the
 Live Feed. One caveat: a detail buried deep in an article may not be indexed until pass 2 finishes, so the model may
 answer that from memory even though Wikipedia has it; the warning covers that case too.
 

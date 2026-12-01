@@ -759,7 +759,7 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
             raise HTTPException(502, str(exc) or exc.__class__.__name__) from exc
         return {"parts": gen.parts, "bytes": [fitter.byte_len(p) for p in gen.parts], "byte_limit": s.byte_limit,
                 "raw": gen.raw, "compressed": gen.compressed, "fallback": gen.fallback, "mesh": gen.mesh, "latency_s": round(asyncio.get_running_loop().time() - started, 2),
-                "sources": gen.sources, "chunks": [{"title": c.title, "section": c.section, "score": c.score} for c in gen.chunks]}
+                "sources": gen.sources, "searched_as": gen.searched, "chunks": [{"title": c.title, "section": c.section, "score": c.score} for c in gen.chunks]}
 
     @app.get("/api/memory")
     async def memory_status():

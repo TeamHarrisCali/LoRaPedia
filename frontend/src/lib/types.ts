@@ -11,6 +11,7 @@ export interface Settings {
   auto_send_parts: boolean;
   send_delay_s: number;
   ai_fallback: boolean;
+  query_rewrite: boolean;
   source_tag: boolean;
   modelfile_prompt: string; modelfile_model: string; modelfile_base: string;
   allowed_hosts: string[];
@@ -204,7 +205,7 @@ export interface DownloadJob {
 export interface SearchResult { title: string; section: string; text: string; score: number; detail: Record<string, number | null> }
 
 export interface TryResult {
-  parts: string[]; bytes: number[]; byte_limit: number; raw: string; compressed: boolean; fallback?: boolean; mesh?: boolean; latency_s: number;
+  parts: string[]; bytes: number[]; byte_limit: number; raw: string; compressed: boolean; fallback?: boolean; mesh?: boolean; searched_as?: string; latency_s: number;
   chunks: { title: string; section: string; score: number }[];
 }
 export interface WizardState { done: string[]; skipped: string[]; finished: boolean; step: number }

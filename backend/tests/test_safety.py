@@ -65,6 +65,7 @@ class Recorder:
 
 
 def make(llm=None, retriever=None, library_state="complete", **settings):
+    settings.setdefault("query_rewrite", False)
     s = Settings(send_delay_s=0, rate_limit_queries=0, spam_guard=False, **settings)
 
     async def nap(_):

@@ -5,6 +5,19 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.8.0-beta.1] - 2026-12-01
+
+A test version for the beta channel: **a better search for everyday questions, and the AI answers when the library has nothing.**
+
+### Changed
+- **Questions asked the way people talk now find the right article.** "I broke my arm, what do I do?" shares almost no words with the *Fracture* or *First aid* articles. When the
+  first search finds little (nothing, or only passages that share under half the question's words), or the model says the passages do not help, LoRaPedia asks the model for a few
+  encyclopedia search words ("fracture broken bone first aid splint treatment"), searches again, and answers from what that finds. It happens at most once per question, costs one short
+  model call and only when needed; a question that is already found well costs nothing extra. Settings → Answers → "Look again with better search words" turns it off, and the Try-it box
+  on the Model page shows the words used. The search words only ever go to the search: they are cleaned and never used as instructions.
+- **The AI's own answer now also comes while the library is still being indexed** (it used to say "Not found yet" then), after that second look found nothing. It is still marked
+  `[AI memory - may be wrong]`, still keeps medical, legal and safety questions general, and Settings → Answers can turn it off, which brings back "Not found yet".
+
 ## [0.7.0-beta.1] - 2026-12-01
 
 A test version for the beta channel: **where an answer came from, protection against spam and against prompt injection, a password for the web interface, a Modelfile

@@ -44,6 +44,9 @@ class Settings(BaseModel):
     send_delay_s: float = Field(5.0, ge=0, le=120)  # airtime courtesy between sends
     # When the whole library is indexed and still has nothing, answer from the model's memory, marked as a guess.
     ai_fallback: bool = True
+    # When the first search finds little, or the model says the passages do not help, ask the model for better search words ("I broke my arm, what do I
+    # do?" -> "fracture bone first aid splint") and look again before giving up on the library. One extra short model call, only when needed.
+    query_rewrite: bool = True
     # Put the article an answer came from at the end of the reply, e.g. "[src:Quasar]" (about 15 bytes of airtime). Off: the source is only in the Live Feed.
     # "?source" always lists the sources of the asker's last answer.
     source_tag: bool = True

@@ -71,7 +71,9 @@ export function SettingsPage() {
       <Card className="mb-5">
         <SectionTitle>Answers</SectionTitle>
         <Toggle checked={draft.ai_fallback} onChange={(v) => set({ ai_fallback: v })} label="Answer from the AI's memory when Wikipedia has nothing"
-          help="Only once the whole library is indexed, so 'not found' is certain. The reply starts with [AI memory - may be wrong]. Small models do get facts wrong: turn this off if you would rather hear 'not found'." />
+          help="Only after the library, searched a second time with better words, has nothing. The reply starts with [AI memory - may be wrong]. Small models do get facts wrong: turn this off if you would rather hear 'not found'." />
+        <Toggle checked={draft.query_rewrite} onChange={(v) => set({ query_rewrite: v })} label="Look again with better search words when the first search finds little"
+          help={'Asks the model for a few encyclopedia search words ("I broke my arm, what do I do?" becomes "fracture broken bone first aid splint treatment") and searches again. One extra short model call, and only when the first search was weak or the passages did not help.'} />
       </Card>
 
       <Card className="mb-5">

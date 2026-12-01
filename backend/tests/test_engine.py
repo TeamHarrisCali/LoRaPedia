@@ -290,7 +290,7 @@ class Scripted:
 
 def make_with_state(state, llm, settings=None, retriever=None):
     from lorapedia.engine import Engine as E
-    s = settings or Settings(send_delay_s=0)
+    s = settings or Settings(send_delay_s=0, query_rewrite=False)  # these tests count model calls: the search-word step has its own tests
     radio = SimulatorRadio()
 
     async def sleep(d):
@@ -332,9 +332,16 @@ async def test_fallback_is_allowed_once_every_article_is_searchable_even_if_deta
     assert text.startswith("[AI memory - may be wrong] It is a thing.")
 
 
-async def test_no_fallback_while_the_library_is_still_being_indexed_because_not_found_may_just_mean_not_yet():
-    llm = Scripted("this must never be asked")
+async def test_fallback_also_answers_while_the_library_is_still_being_indexed_marked_as_a_guess():
+    llm = Scripted("It is a thing.")
     eng = make_with_state("partial", llm)
+    (text,) = await ask(eng)
+    assert text == "[AI memory - may be wrong] It is a thing."
+
+
+async def test_while_indexing_with_the_fallback_off_it_says_not_found_yet():
+    llm = Scripted("this must never be asked")
+    eng = make_with_state("partial", llm, Settings(send_delay_s=0, ai_fallback=False, query_rewrite=False))
     (text,) = await ask(eng)
     assert text.startswith("Not found yet") and "indexed" in text and llm.calls == []
 
@@ -347,7 +354,7 @@ async def test_no_fallback_with_no_library_at_all():
 
 async def test_fallback_can_be_turned_off():
     llm = Scripted("never")
-    eng = make_with_state("complete", llm, Settings(send_delay_s=0, ai_fallback=False))
+    eng = make_with_state("complete", llm, Settings(send_delay_s=0, query_rewrite=False, ai_fallback=False))
     (text,) = await ask(eng)
     assert text == "Not found in my offline library." and llm.calls == []
 
@@ -371,7 +378,7 @@ async def test_a_long_guess_continues_over_several_messages_and_keeps_its_warnin
     from lorapedia.engine import FALLBACK_PREFIX
     sentence = "The thing is a long-studied subject with many known facts. "
     guess = sentence * 6  # ~350 bytes: more than one message, well inside three
-    eng = make_with_state("complete", Scripted(guess), Settings(send_delay_s=0, max_parts=3))
+    eng = make_with_state("complete", Scripted(guess), Settings(send_delay_s=0, query_rewrite=False, max_parts=3))
     texts = await ask(eng)
     assert len(texts) == 2 and all(byte_len(t) <= 200 for t in texts)
     assert texts[0].startswith("(1/2) " + FALLBACK_PREFIX) and texts[1].startswith("(2/2) ")
@@ -382,7 +389,7 @@ async def test_a_long_guess_continues_over_several_messages_and_keeps_its_warnin
 async def test_a_guess_too_long_even_for_all_the_parts_is_cut_only_at_the_very_end():
     from lorapedia.engine import FALLBACK_PREFIX
     long_guess = "caf\u00e9 \u65e5\u672c\u8a9e facts about the thing. " * 80  # ~3 KB, multibyte
-    eng = make_with_state("complete", Scripted(long_guess, long_guess), Settings(send_delay_s=0, max_parts=3))
+    eng = make_with_state("complete", Scripted(long_guess, long_guess), Settings(send_delay_s=0, query_rewrite=False, max_parts=3))
     texts = await ask(eng)
     assert len(texts) == 3 and all(byte_len(t) <= 200 for t in texts) and FALLBACK_PREFIX in texts[0]
     assert [t.endswith("...") for t in texts] == [False, False, True]
@@ -391,7 +398,7 @@ async def test_a_guess_too_long_even_for_all_the_parts_is_cut_only_at_the_very_e
 async def test_a_guess_that_overshoots_is_rewritten_once_instead_of_cut_mid_sentence():
     long_guess = "A fairly wordy explanation of the thing, which goes on and on. " * 20  # ~1.2 KB
     llm = Scripted(long_guess, "A short and complete explanation of the thing.")
-    eng = make_with_state("complete", llm, Settings(send_delay_s=0, max_parts=3))
+    eng = make_with_state("complete", llm, Settings(send_delay_s=0, query_rewrite=False, max_parts=3))
     texts = await ask(eng)
     assert texts == ["[AI memory - may be wrong] A short and complete explanation of the thing."]
     assert len(llm.calls) == 2 and llm.calls[1][1].startswith("REWRITE")
@@ -401,11 +408,11 @@ async def test_the_guess_is_asked_to_fit_the_room_left_after_the_warning():
     from lorapedia.engine import FALLBACK_PREFIX
     from lorapedia import fitter
     llm = Scripted("short")
-    eng = make_with_state("complete", llm, Settings(send_delay_s=0, max_parts=3))
+    eng = make_with_state("complete", llm, Settings(send_delay_s=0, query_rewrite=False, max_parts=3))
     await ask(eng)
     assert f"at most {fitter.total_budget(200, 3) - byte_len(FALLBACK_PREFIX)} bytes" in llm.calls[0][1]  # all the parts' room, the warning counted once
     llm = Scripted("short")
-    eng = make_with_state("complete", llm, Settings(send_delay_s=0, multipart_enabled=False))  # one message only: one message of room
+    eng = make_with_state("complete", llm, Settings(send_delay_s=0, query_rewrite=False, multipart_enabled=False))  # one message only: one message of room
     await ask(eng)
     assert f"at most {200 - byte_len(FALLBACK_PREFIX)} bytes" in llm.calls[0][1]
 

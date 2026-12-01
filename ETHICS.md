@@ -77,10 +77,11 @@ governed by Meshtastic's own channel encryption settings, which LoRaPedia does n
 
 What the project does about it:
 
-- **Nothing found means "not found".** If the library has nothing relevant, the reply is *"Not found in my offline library."*, or *"Not found
+- **Nothing found means "not found" (or a labelled guess).** If the library has nothing relevant, even after a second search with search words the model suggested, the reply is *"Not found in my offline library."*, or *"Not found
   yet: my library is still being indexed"* while indexing is unfinished (`engine.py`). The default system prompt tells the model to answer
   only from the retrieved text and otherwise say "not found".
-- **A guess is labelled.** If the library has nothing and the "answer from the model's memory" setting is on (the default), the reply starts
+- **A guess is labelled.** If the library has nothing and the "answer from the model's memory" setting is on (the default; since 0.8.0 this includes while indexing is
+  unfinished, when the topic might still arrive), the reply starts
   with `[AI memory - may be wrong]`. That label is added by the code, not by the model, so the model cannot leave it out. The instructions for
   these guesses say to answer "I don't know" when unsure, and to give only basic information and refer to a professional for medical, legal,
   electrical or other safety-critical questions.
