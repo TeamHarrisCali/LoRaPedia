@@ -5,6 +5,13 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-01
+
+**Questions that compare things are researched, then reasoned.** This is [0.10.0-beta.1] promoted to stable after testing on a real node; the details are in its section below.
+"Which one is smarter: a bird or a fish?" has no article of its own, so it is now looked up one topic at a time (up to four), the passages are weighed together by the model, and the reply is a
+short reasoned conclusion tagged with the topics, such as `[src:bird & fish]`. Settings → General → Answers turns it off. Nothing else changed since 0.9.0. The compose file is unchanged: update
+the image from Settings → Updates (or let the node do it). Nodes on the beta channel move up to this release by themselves.
+
 ## [0.10.0-beta.1] - 2026-12-01
 
 A test version for the beta channel: **questions that compare things are researched, then reasoned.** Compose file unchanged.
