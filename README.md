@@ -4,7 +4,7 @@
 
 Someone on your LoRa mesh sends a question as a normal text message. LoRaPedia searches a local copy of
 Wikipedia, has a small local language model write a short answer from what it found, and replies over the
-mesh, trimmed to fit Meshtastic's tiny message size. No internet, no cloud, no telemetry while it runs. Two optional things can reach the internet: the once-a-day update checks (a switch for each is under Settings → Updates and backups) and a street map on the Map page, which is off until you turn it on.
+mesh, trimmed to fit Meshtastic's tiny message size. No internet, no cloud, no usage tracking while it runs. Two optional things can reach the internet: the once-a-day update checks (a switch for each is under Settings → Updates and backups) and a street map on the Map page, which is off until you turn it on.
 
 It is inspired by Project NOMAD, but focused on one job: answers delivered over the mesh.
 
@@ -372,7 +372,7 @@ articles each answer came from, the one that best supports the answer first; hov
 ## Updates
 
 LoRaPedia and its Wikipedia can keep themselves current. These checks are the only things it does online without being asked,
-and each has a switch under **Settings → Updates and backups**. Nothing else is sent anywhere: no telemetry, no analytics, no identifier.
+and each has a switch under **Settings → Updates and backups**. Nothing else is sent anywhere: no usage tracking, no analytics, no identifier.
 
 **LoRaPedia itself.** About once a day it asks `api.github.com` for this repository's latest *stable* release (one small request;
 only your IP address and the version, sent as `lorapedia/<version>`, are visible to GitHub). If a newer one exists:

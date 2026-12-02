@@ -300,7 +300,7 @@ the index on their own.
 
 At runtime the only network traffic is to the local Ollama server, plus the daily update checks (GitHub's releases API and Kiwix's
 listing) which have switches in Settings. Pulling a model and downloading a Wikipedia file are buttons the user presses, and street-map
-pictures are fetched from OpenStreetMap by this server only if the Street map switch is on. The model has no tools and no way to act. No telemetry, no analytics, no CDN assets. What the web UI itself allows is limited by `webguard.py` (a Content-Security-Policy that
+pictures are fetched from OpenStreetMap by this server only if the Street map switch is on. The model has no tools and no way to act. No usage tracking, no analytics, no CDN assets. What the web UI itself allows is limited by `webguard.py` (a Content-Security-Policy that
 permits only the page's own files, which is why the theme script is its own file).
 
 ## Testing approach

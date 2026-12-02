@@ -136,7 +136,7 @@ export function SettingsPage() {
       </Card>
       </TabPanel>
 
-      <p className="text-sm text-muted">LoRaPedia {info.data?.version ?? ""} · Offline unless you press a download button or leave update checks on · No telemetry</p>
+      <p className="text-sm text-muted">LoRaPedia {info.data?.version ?? ""} · Offline unless you press a download button or leave update checks on · No usage tracking</p>
       <SaveBar dirty={dirty} onSave={() => void saveDraft()} onDiscard={discard} />
     </>
   );

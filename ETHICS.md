@@ -52,7 +52,7 @@ to a network exposes all of that, and a password helps only so far (section 4).
 ## 2. What data it uses, and where it goes
 
 **It runs offline.** The language model (through Ollama), the search and the library are all on the same machine. No question is sent to a
-cloud service, and there is no analytics or telemetry code. After setup it needs no internet.
+cloud service, and there is no analytics or usage-tracking code. (The app does store the mesh's own telemetry readings that radios broadcast, such as battery and sensors, on this machine: see `mesh.db` below.) After setup it needs no internet.
 
 **What is stored on the machine** (all in the data folder):
 
@@ -167,7 +167,7 @@ An operator who prefers can remove the updater and update by hand.
 
 ## 5. Safeguards built in, and what I would add with more time
 
-**Built in:** offline operation and no telemetry; direct messages only, enforced in layers; a source tag (`?source` lists the articles) and a reference-only
+**Built in:** offline operation and no usage tracking; direct messages only, enforced in layers; a source tag (`?source` lists the articles) and a reference-only
 notice in `?help` and `?about`; prompt-injection filtering and an output guard; a spam guard with timeouts and a "Timeout over" notice; an optional web password
 with Host, Origin and header checks; "not found" instead of invention; code-added `[AI memory - may be wrong]`, also while the library is still being
 indexed; fixed search words for common emergencies; compare-and-reason answers that name their topics and say when the library does not settle it; a
