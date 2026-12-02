@@ -5,6 +5,12 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+### Changed
+- **Documentation brought up to date with 0.11.0**: the README (settings paths now match the Settings tabs, commands, delivery and retries, password wording, new troubleshooting rows
+  including how to recover a forgotten web password), ARCHITECTURE.md (the real message flow, new modules, delivery of a split answer), docs/MESHTASTIC.md, docs/UPDATING.md,
+  docs/RELEASING.md (checking and rehearsing a release), docs/MIGRATING.md and ETHICS.md, plus the comments in the compose files and scripts. No behaviour changed.
+- The sample answers in the demo data and the Radio page's example reply now show the current `[src:Title]` tag instead of the old `[wp:Title]`.
+
 ## [0.11.0] - 2026-12-01
 
 **Hover a source to read the passage it came from.** This is [0.11.0-beta.1] promoted to stable; the details are in its section below. In the Live Feed and the Recent list, each source in the

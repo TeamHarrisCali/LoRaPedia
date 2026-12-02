@@ -28,15 +28,24 @@ Without it everything still works, on the CPU: answers take longer and indexing 
 scripts/migrate-to-docker.sh
 ```
 
-This copies `./data` into the volume Docker Compose will use, then fixes the two things that point at the old machine: the
-**library's file paths** (they were absolute host paths) and any saved **`localhost` Ollama address** (inside a container,
-`localhost` is the container itself; a deliberately remote Ollama is left alone). It refuses if a server is still running on the
-source or if the volume already holds data. `--project NAME` puts it under another Compose project name (handy for a trial).
+This copies the whole of `./data` into the volume Docker Compose will use (`lorapedia.db` with your settings and question log,
+`index.db` and the `zim/` Wikipedia files, `mesh.db` with the nodes the radio has heard, `backups/`, and the street-map cache if you
+used it), then fixes the two things that point at the old machine: the **library's file paths** (they were absolute host paths) and any
+saved **`localhost` Ollama address** (inside a container, `localhost` is the container itself; a deliberately remote Ollama is left
+alone). Everything else is copied as it was, and the files are handed to the container's user (uid 10001). It refuses if a server is
+still answering on the source's port (8000; `--port N` if you ran it on another) or if the volume already holds data.
+
+Options: `--project NAME` puts it under another Compose project name (handy for a trial; the default is the lowercased name of this
+folder), `--source DIR` copies a data folder other than `./data`, `--volume NAME` names the target volume yourself, and
+`--ollama-url URL` sets the Ollama address to write (default `http://ollama:11434`, the Compose service). The helper that makes the
+changes, `scripts/migrate_data.py`, only touches those paths and addresses, can be run again safely, and refuses a folder that is not
+a LoRaPedia data folder.
 
 ## 2. Add the GPU (a `docker-compose.override.yml`)
 
 Machine-specific settings go in `docker-compose.override.yml`, not in `docker-compose.yml`. Compose loads it by itself, **the updater
-includes it when it replaces the app container (so your radio mapping survives automatic updates)**, and git ignores it.
+includes it when it replaces the app container (so a GPU or port setting survives automatic updates)**, and git ignores it. Use
+absolute paths for anything you mount there.
 
 ```bash
 cp docker-compose.override.example.yml docker-compose.override.yml
@@ -63,7 +72,7 @@ docker compose exec ollama ollama pull llama3.2:3b          # the models are not
 docker compose exec ollama ollama pull nomic-embed-text
 ```
 
-Open http://localhost:8000. The library, the index, the question log and your settings are all there.
+Open http://localhost:8000. The library, the index, the question log, the nodes it has heard and your settings are all there.
 
 ## Going back
 
@@ -76,7 +85,8 @@ Keep it for a while after the move. When you are happy, you can archive it.
 docker run --rm -v lorapedia_lorapedia-data:/data -v "$PWD":/backup python:3.12-slim-bookworm \
   tar czf /backup/lorapedia-data-backup.tgz -C /data .
 ```
-(The volume name is `<compose project>_lorapedia-data`; `docker volume ls` shows it.)
+(The volume name is `<compose project>_lorapedia-data`; `docker volume ls` shows it.) This copies everything, Wikipedia files and
+index included. *Settings → Backups* inside the app is the quick one (settings and question log only).
 
 ## Things to know
 

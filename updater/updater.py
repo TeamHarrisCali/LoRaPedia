@@ -7,7 +7,7 @@ READ THIS FIRST, it is the whole security story:
   a channel, "stable" (the default) or "beta", nothing else. A compromised app can therefore at worst trigger an update to a release
   this repository's own workflow signed, and only to a beta if it asks for the beta channel.
 * The version comes from GitHub, parsed strictly: on the stable channel `releases/latest`, which must be a stable `vX.Y.Z` tag that is
-  not a draft or pre-release. On the beta channel the newest of the last few releases, which may also be a pre-release tagged exactly
+  not a draft or pre-release. On the beta channel the highest version among the newest 100 releases (compared numerically), which may also be a pre-release tagged exactly
   `vX.Y.Z-beta.N` and flagged as one (any other pre-release name is refused). It must be strictly newer than what is running
   (a beta sorts below the release it leads to): it can never downgrade, with ONE exception. A node that is running a BETA may ask
   to "leave the beta" (`{"channel": "stable", "leave_beta": true}`): it is then moved to the newest published STABLE release even

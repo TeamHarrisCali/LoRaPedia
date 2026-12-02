@@ -1,9 +1,10 @@
 """The release workflow's checks, as a script so the tests run the same code the workflow does. Standard library only.
 
-    python scripts/release_check.py check v0.1.0     # tag is `v` + __version__, valid semver, CHANGELOG.md has a section for it
-    python scripts/release_check.py notes 0.1.0      # print that CHANGELOG section (the release notes)
+    python scripts/release_check.py check v0.11.0    # tag is `v` + __version__, valid semver, CHANGELOG.md has a section for it
+    python scripts/release_check.py notes 0.11.0     # print that CHANGELOG section (the release notes)
     python scripts/release_check.py version          # print __version__
 
+A beta tag such as v0.12.0-beta.1 is checked the same way (its CHANGELOG section is headed `## [0.12.0-beta.1]`).
 Exit code 0 = passed; a problem goes to stderr with exit code 1. See docs/RELEASING.md. Adapted from the release check of
 TeamHarrisCali/MeshtasticLLM.
 """

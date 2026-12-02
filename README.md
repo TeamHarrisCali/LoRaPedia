@@ -4,7 +4,7 @@
 
 Someone on your LoRa mesh sends a question as a normal text message. LoRaPedia searches a local copy of
 Wikipedia, has a small local language model write a short answer from what it found, and replies over the
-mesh, trimmed to fit Meshtastic's tiny message size. No internet, no cloud, no telemetry while it runs (an optional street map on the Map page is the one thing that can fetch from the internet, and it is off until you turn it on).
+mesh, trimmed to fit Meshtastic's tiny message size. No internet, no cloud, no telemetry while it runs. Two optional things can reach the internet: the once-a-day update checks (a switch for each is under Settings → Updates and backups) and a street map on the Map page, which is off until you turn it on.
 
 It is inspired by Project NOMAD, but focused on one job: answers delivered over the mesh.
 
@@ -26,7 +26,7 @@ the Wikipedia library, the model, and the radio. A non-technical person can set 
 
 - [What you need](#what-you-need) · [Quick start](#quick-start) · [Getting Wikipedia files](#getting-wikipedia-files)
 - [Setting up the Meshtastic radio](#setting-up-the-meshtastic-radio) · [Using it](#using-it) · [Settings](#settings)
-- [Security](#security) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Design decisions](#design-decisions)
+- [Updates](#updates) · [Security](#security) · [Troubleshooting](#troubleshooting) · [Development](#development) · [Design decisions](#design-decisions) · [Limitations](#limitations)
 
 ---
 
@@ -203,8 +203,8 @@ the *Messages* page (off by default, see below): nothing the AI does, and nothin
 | any question | Searched, answered, and sent back |
 | `?help` | Short usage hint (it ends with "Reference only, can be wrong: not for emergencies") |
 | `?about` | The reference-only notice: not for emergencies or medical, legal or electrical decisions |
-| `?source` | The article(s) your last answer came from. Answers from the library also end with a short tag such as `[src:Quasar]` (Radio → Replies turns the tag off) |
-| `?more` | Next part of a long answer (when parts are sent on request) |
+| `?source` | The article(s) your last answer came from (up to three). Answers from the library also end with a short tag such as `[src:Quasar]` (Radio → Replies turns the tag off). Mesh answers and AI-memory guesses have no source |
+| `?more` | Next part of a long answer: when parts are sent on request, or when the rest was held because a part was not acknowledged (see *Long answers*) |
 | `?stats` | Questions today, average time, queue length |
 | `?reset` (or `?forget`) | Forget the conversation so far (see *Follow-up questions* below) |
 | `?ping` | A range test: how your message reached the node ("heard you directly: SNR 5.5 dB, RSSI -42 dBm", or how many relays it passed through and the signal of the last hop). Needs no model |
@@ -218,19 +218,20 @@ exists, so "what is the temperature of the sun" still goes to Wikipedia), a look
 numbers it found. So a node name chosen by a stranger can never act as an instruction, nothing here can transmit or change anything,
 and what is not known is said so ("I have not heard any other node yet") instead of guessed. Replies name a node by its own long or
 short name, never by the label or note you gave it. The names and battery levels are what those nodes already broadcast to the whole
-mesh, and no position is ever given out, only distances from this radio when it knows where it is. *Settings → Mesh AI* turns it off.
+mesh, and no position is ever given out, only distances from this radio when it knows where it is. *Settings → Mesh and radio → Mesh AI* turns it off.
 
 **Follow-up questions**. Each person's last few answered questions are kept in memory, so "and its population?" works
 after "what is the capital of Japan?". It is in memory only (never on disk, never in a backup), kept separately for each person (nobody's
-conversation is ever shown to the model while answering someone else), forgotten after 24 hours without a question (*Settings → Mesh AI*
+conversation is ever shown to the model while answering someone else), forgotten after 24 hours without a question (*Settings → Mesh and radio → Mesh AI*
 sets the time, 0 turns it off), when they send `?reset`, or when LoRaPedia restarts. Only answers found in Wikipedia are remembered:
 not mesh answers, not guesses. For questions that depend on the date ("how old is…", "today", "since…") the model is also told today's date.
 
 **Did the answer arrive?** Every message LoRaPedia sends over a real radio asks the mesh for an acknowledgement, and the Live
 Feed shows what came back for each answer: **Delivered** (the other node confirmed it), **Passed on** (a neighbour was heard repeating
 it, but the node itself has not confirmed), **Sent, waiting**, **Not confirmed** (nothing heard in 3 minutes: it may still have arrived,
-because the confirmation can be lost) or **Failed** with the reason the mesh gave (for example "no route to the node"). An answer in
-several parts is delivered only when every part was. The simulator sends nothing over the air, so it shows no delivery report.
+because the confirmation can be lost) or **Failed** with the reason the mesh gave (for example "no route to the node"). If that node was last heard at a signal stronger than -35 dBm, the reason
+also says the two radios are probably too close together and to move them a few metres apart. An answer in
+several parts is delivered only when every part was; the Live Feed shows one record per part, not one per try. The simulator sends nothing over the air, so it shows no delivery report.
 
 **Per-node limits**. The rate limit only spaces a node's questions out; the *Limits* page also gives each node a **daily
 allowance** (*Questions per node per day*, 0 = no limit, with a number of its own for any node). A node that reaches it is told once
@@ -251,34 +252,34 @@ sent; the confirmation lists each change and its risk; a copy of the current set
 from a different radio needs an explicit "Restore anyway"); only the sections that changed are written, in one transaction; and if the radio
 refuses, LoRaPedia's picture of it is rolled back. The radio restarts and LoRaPedia reconnects by itself. Sections holding secrets (Wi-Fi,
 security keys, MQTT) and the Bluetooth PIN are left out entirely, and the AI and anything received over the air can never reach this page.
-The web interface has no password: while editing is on, anyone who can open it could change the radio, so leave it off unless only you can
-reach it. Not yet tried against a real radio's firmware: it is tested against the library's own configuration definitions with a stand-in radio.
+Unless you set a web password (*Settings → Security*), anyone who can open the web interface could change the radio while editing is on, so leave it off unless only you can
+reach it, or set a password. Not yet tried against a real radio's firmware: it is tested against the library's own configuration definitions with a stand-in radio.
 
 **Messages you type**. The *Messages* page sends a direct message to one node (never to everyone), after you pick the node,
 one at a time, with a report of whether it arrived. A message written there is yours: the AI never sends it, never sees it, and the
 page says so. **Chats:** so your friend's "ok, see you there" is not answered with a Wikipedia article, for 30 minutes after you write to
-a node (*Settings → Messages*, 0 turns it off) what that node sends back is kept for you on the page and the AI stays out of it. Each
+a node (*Settings → Mesh and radio → Messages*, 0 turns it off) what that node sends back is kept for you on the page and the AI stays out of it. Each
 reply keeps the chat going and *End chat* closes it. A message that starts with `?` or `!wiki`, or a command, still reaches the AI, so a
 person can always ask it something. What you type, and what comes back during a chat, is kept in `lorapedia.db` (so it is in *Backups*),
 and deleted after the mesh-data retention period (30 days by default).
-**Public posts** are a separate, deliberate step: *Settings → Messages → Allow me to post to a public channel* is **off** until you
+**Public posts** are a separate, deliberate step: *Settings → Mesh and radio → Messages → Allow me to post to a public channel* is **off** until you
 turn it on. Then you can type a message, choose one of the radio's channels, confirm, and it goes out (at most once a minute, only with a
 real radio connected, never from the simulator). Everyone on that channel hears it and every node in range repeats it, and a broadcast
-is not acknowledged, so there is no delivery report. The web interface has no password: while this is on, anyone who can open the page
-could post, so leave it off unless only you can reach it.
+is not acknowledged, so there is no delivery report. Unless you set a web password (*Settings → Security*), anyone who can open the page
+could post while this is on, so leave it off unless only you can reach it.
 
 **Finding the best fit.** People do not ask the way articles are titled: "I broke my arm, what do I do?" has almost nothing in common with *Fracture* or *First aid*. When the
 first search finds little, or the model says the passages do not help, LoRaPedia asks the model for a few encyclopedia search words (here something like "fracture broken bone first aid
 splint treatment"), searches again and answers from what that finds, with the usual `[src:...]` tag. For about two dozen common emergencies (broken bones, choking, bleeding, burns,
 poisoning, not breathing, heart attack, stroke, snakebite, allergies, cold, heat, seizures, sprains, infection, childbirth, clean water, fire) those words come from fixed rules
 (`backend/lorapedia/quickwords.py`) and are used even when the first search looked fine, because small safety-tuned models often refuse to suggest search words for exactly those
-questions; the rules only choose what to search for, never what to say. If the library has no such article, the answer is the labelled AI guess, never a loosely related passage. This costs one short extra model call, only when needed, and can be turned off under
-*Settings → Answers*. The Try-it box on the Model page shows the words it used.
+questions; the rules only choose what to search for, never what to say. If the library has no such article, the answer is the labelled AI guess (or "not found" with that turned off), never a loosely related passage. This costs one short extra model call, only when needed, and can be turned off under
+*Settings → General → Answers*. The Try-it box on the Model page shows the words it used.
 
 **Comparing things.** "Which one is smarter: a bird or a fish?" has no article of its own, but birds and fish each do. A question that compares up to four things ("which is bigger, X or Y",
 "is X smarter than Y", "X vs Y", "compare X and Y", "the difference between X and Y", "who would win, X or Y") is looked up one topic at a time, with what is being compared turned into the word an
 article would use ("smarter" becomes "intelligence"); the passages go to the model together and it weighs them and gives a short reasoned answer, noting when the library does not settle it. The
-reply carries a tag such as `[src:bird & fish]`. It is a judgement from what the library says, not a fact printed in an article. Turn it off under *Settings → Answers*.
+reply carries a tag such as `[src:bird & fish]` (`?source` lists the articles). If nothing is found for any of the topics, the whole sentence is searched, and then the AI answers from memory like any other question. It is a judgement from what the library says, not a fact printed in an article. Turn it off under *Settings → General → Answers*.
 
 **When Wikipedia has nothing.** If, even after that second look, a question matches no article, LoRaPedia does not just say "not found". It asks the language model to answer **from its own memory**, and the reply
 always starts with **`[AI memory - may be wrong]`**. That warning is added by the program, not left to the model. A guess
@@ -286,7 +287,7 @@ continues over several messages like any other answer (up to your *max parts*), 
 to fit rather than cut off in mid-sentence.
 A small model gets facts wrong, so treat these as hints: the model is told to say "I don't know" rather than guess,
 and to keep medical, legal and safety questions general. This also applies while indexing is still on pass 1 (the guess is marked the same way, and the
-article may simply not be indexed yet). Turn this off under *Settings → Answers* to get a plain "not found" (or "Not found yet: my library is still being indexed" during pass 1). Guesses are marked "AI memory, unverified" in the
+article may simply not be indexed yet). Turn this off under *Settings → General → Answers* to get a plain "not found" (or "Not found yet: my library is still being indexed" during pass 1). Guesses are marked "AI memory, unverified" in the
 Live Feed. One caveat: a detail buried deep in an article may not be indexed until pass 2 finishes, so the model may
 answer that from memory even though Wikipedia has it; the warning covers that case too.
 
@@ -309,7 +310,7 @@ questions wait their turn. The simulator has no acknowledgements and never waits
 
 **Fair use of the airwaves.** Each node is limited to **1 question per 60 seconds** by default. A question that comes
 too soon is **not rejected**: it is held and answered when its turn comes, and the asker gets a short
-"Queued. Answer in about 45s." so they know it arrived. Each node can have up to 3 waiting; beyond that, or when the
+"Slow down" (the first time in a burst; see *Spam* under [Security](#security)) or "Queued. Answer in about 45s." so they know it arrived. Each node can have up to 3 waiting; beyond that, or when the
 whole queue is full (20 by default), they get a "Busy" reply. Answers leave one at a time with a delay between
 messages. All of this is adjustable, including switching back to plain "busy, try again in Ns" replies. You can
 block nodes, or allow only listed ones, on the Limits page.
@@ -323,7 +324,6 @@ search score). Open a question for the full list of passages and the exact promp
 map, trace the route, copy its id or name, see its limits, block or unblock it. On a question row you can also copy the question or the answer. The Menu key or Shift+F10 does the same from the
 keyboard.
 
-
 The **top bar** carries the sections: **Overview** (Dashboard, Live Feed), **Mesh** (Nodes, Map, Messages, Traceroute), **Insights** (Link quality, Telemetry, Trends),
 **Answers** (Knowledge, Model, Limits) and **Radio** (Connection, Radio settings), with **Settings** (and the Setup guide) on the right. The **sidebar** lists the pages of the
 section you are in, and changes when you pick another; a section reopens on the page you last used in it. The status readouts at the top (Radio, Model, Knowledge) are links
@@ -335,10 +335,10 @@ Everything is editable in the UI; nothing requires environment variables. Where 
 
 | Page | You can change |
 |---|---|
-| **Radio** (tabs: Connection, Replies) | Connection (USB / network / Bluetooth / simulator), trigger prefixes, hop limit, **byte limit (50 to 233)**, multi-part and its cap, pause between sends |
-| **Model** (tabs: Models, Tuning and prompt, Try it) | Language and embedding model (install with progress), temperature, max tokens, passages retrieved, system prompt (with *Reset to default*), a **Modelfile** card (write only the prompt: `FROM <your model>` is filled in, and a real Ollama model is built and used), a "try it" box showing the byte count |
+| **Radio** (tabs: Connection, Replies) | Connection (USB / network / Bluetooth / simulator), trigger prefixes, hop limit, **byte limit (50 to 233)**, the `[src:…]` article tag, multi-part and its cap, waiting for each part to be acknowledged, retries and extra hops per try, pause between sends |
+| **Model** (tabs: Models, Tuning and prompt, Try it) | Language and embedding model (install with progress), temperature, max tokens, passages retrieved, system prompt (with *Reset to default*), a **Modelfile** card on Tuning and prompt (write only the prompt: `FROM <your model>` is filled in, and a real Ollama model is built and used), a "try it" box showing the byte count, the search words used and the passages behind each source |
 | **Knowledge** (tabs: Library, Indexing, Export and import, Test a search) | Wikipedia files, downloads, indexing, [moving a library to another computer](#moving-a-library-to-another-computer), a search playground |
-| **Map** | Every node with a known position, with a scale bar: pan, zoom, search, filter by how recently it was heard, optional movement trails, and a card with distance from this radio. The background is a plain offline grid; an optional **street map** from OpenStreetMap can be turned on (see [Street map](#street-map)) |
+| **Map** | Every node with a known position, with a scale bar: pan, zoom, search, filter by how recently it was heard (devices not heard in the last 7 days are hidden by default, and the map says how many; your choice is remembered in the browser), optional movement trails, and a card with distance from this radio. The background is a plain offline grid; an optional **street map** from OpenStreetMap can be turned on (see [Street map](#street-map)) |
 | **Traceroute** | Ask the mesh which way a packet takes to one node and back, with the signal at each hop, drawn on a map and saved to a history. It transmits, so it only ever runs when you press the button: one at a time, the same node at most every 30 seconds, never to everyone, never from the AI |
 | **Link quality** | How well your radio hears the nodes that reach it directly: signal against distance with the decode limit marked, and a table. Also available as an overlay on the Map |
 | **Telemetry** | What nodes broadcast: sensor averages around you (each node counted once), battery, voltage, channel use, temperature, humidity and pressure over time for the nodes you pick, a table of recent readings, and a CSV export |
@@ -347,10 +347,10 @@ Everything is editable in the UI; nothing requires environment variables. Where 
 | **Radio settings** | What is stored on the radio itself: region, role, LoRa preset, hop limit, power, position and telemetry intervals, and more, in tabs, with a search box to find a setting. Looking is always allowed; **changing is off until you turn it on in Settings**, then every change is checked, shown with what could go wrong, confirmed, written in one transaction, and preceded by a saved copy you can restore. Also the radio's name and a **fixed position** (a radio with no GPS has no position, so the Map cannot place it and distances cannot be worked out). Wi-Fi passwords, keys and MQTT credentials are never shown, copied or written |
 | **Messages** | Write to a node yourself: a direct message to one node, with a report of whether it arrived. After you write to a node, what it sends back (unless it starts with `?` or `!wiki`) comes to this page for a while instead of being answered by the AI. Also, **off by default**, a post to a public channel that you type and confirm yourself |
 | **Nodes** | Every node the radio has heard: names, hardware, hops, signal, battery, sensors, last position, and a history of each. Search and filter, and add your own label and note to any node |
-| **Settings** | A **Security** tab (optional web password, extra host names), rate limits, queue length, AI-memory fallback, *Mesh AI* (mesh questions on or off, how long follow-ups are remembered), theme, temperature and distance units, backups, mesh data, the street map, CSV export of the log, demo data |
+| **Settings** (tabs: General, Mesh and radio, Updates and backups, Security, Data) | **General:** rate limits and queue length, the **Answers** card (AI-memory fallback, better search words, comparing things), theme, temperature and distance units. **Mesh and radio:** *Mesh AI* (mesh questions on or off, how long follow-ups are remembered), *Messages*, the *Radio settings editor* switch, *Mesh data*, the street map. **Updates and backups:** update checks and release channel, backups. **Security:** optional web password and extra host names. **Data:** where the data folder is, CSV export of the log, settings backup file, demo data |
 
 Environment variables exist for deployment only: `LORAPEDIA_DATA` (data folder), `LORAPEDIA_HOST`,
-`LORAPEDIA_PORT`, and `LORAPEDIA_OLLAMA_URL` (where Ollama is, used for first-run defaults).
+`LORAPEDIA_PORT`, `LORAPEDIA_OLLAMA_URL` (where Ollama is, used for first-run defaults), and `LORAPEDIA_LOG_LEVEL` (how much the server logs; `INFO` by default).
 
 **Clearing the question log.** Every question and answer is logged (the Dashboard's *Recent* list, the Live Feed, the CSV export) and
 the log is yours to clear, like browser history. **Clear…** on the Dashboard or the Live Feed deletes the last hour, 24 hours, 7 days or
@@ -359,22 +359,23 @@ first). Deleted text is overwritten in the log file, not just hidden. Two side e
 forgets what it remembered for follow-up questions, and the *daily limit* of anyone who asked today starts again from what is left. **Backups
 taken earlier still hold the questions** until they are replaced or deleted (below), so delete those too when it matters.
 
-**Backups.** *Settings → Backups* takes, downloads, uploads and restores backups of your **settings and question log** (a few
+**Backups.** *Settings → Updates and backups → Backups* takes, downloads, uploads and restores backups of your **settings and question log** (a few
 hundred KB). One is taken automatically every day (the newest seven are kept), before every update, and before every restore, so a
 restore can always be undone. They are kept in `backups/` inside the data folder, so they protect against a bad change or update,
 not against losing the disk or Docker volume: download one now and then. A backup does **not** include the Wikipedia files or their
 search index (gigabytes; download and re-index them). To save those too, copy the whole data directory.
 
-**Sources.** The replies over the radio carry no source tag, because every byte is airtime. The Live Feed shows which Wikipedia
-articles each answer came from, the one that best supports the answer first.
+**Sources.** A reply from the library ends with a short tag naming the article it came from, such as `[src:Quasar]` (about 15 bytes of airtime; Radio → Replies turns it off),
+and `?source` lists the articles of your last answer. Replies built from the mesh data, and AI-memory guesses, have no tag. The Live Feed shows which Wikipedia
+articles each answer came from, the one that best supports the answer first; hover one to read the passage it was drawn from.
 
 ## Updates
 
 LoRaPedia and its Wikipedia can keep themselves current. These checks are the only things it does online without being asked,
-and each has a switch under **Settings → Updates**. Nothing else is sent anywhere: no telemetry, no analytics, no identifier.
+and each has a switch under **Settings → Updates and backups**. Nothing else is sent anywhere: no telemetry, no analytics, no identifier.
 
 **LoRaPedia itself.** About once a day it asks `api.github.com` for this repository's latest *stable* release (one small request;
-only your IP address and the version `lorapedia/0.1.0` are visible to GitHub). If a newer one exists:
+only your IP address and the version, sent as `lorapedia/<version>`, are visible to GitHub). If a newer one exists:
 
 | Install | What happens |
 |---|---|
@@ -382,7 +383,7 @@ only your IP address and the version `lorapedia/0.1.0` are visible to GitHub). I
 | Docker without the updater | You are told, with the two commands to run (`docker compose pull`, `docker compose up -d`). |
 | `./run.sh` / source checkout | You are told, with the commands (`git pull`, `./run.sh`). |
 
-**Beta channel.** *Settings → Updates → Release channel → Beta* also offers test versions (`vX.Y.Z-beta.N`) built from the `beta`
+**Beta channel.** *Settings → Updates and backups → Release channel → Beta* also offers test versions (`vX.Y.Z-beta.N`) built from the `beta`
 branch, checked and signed like any release. **Return to stable** in the same card brings a beta back to the newest stable release (the one downgrade there is). See [docs/UPDATING.md](docs/UPDATING.md#the-beta-channel).
 
 **How the automatic update is made safe.** The app never touches Docker. A separate, minimal *updater* container holds the
@@ -417,7 +418,7 @@ Updating takes a while (a download, then re-indexing) and questions keep being a
 last known position, battery and sensor readings, signal strength and how many relays a packet passed through. It never keeps the
 content of any message. It stays on this computer in `mesh.db` (separate from your settings and question log, and not part of
 *Backups*), history is deleted after 30 days by default (a node not heard for 90 days is forgotten, and position trails live three
-times as long), and *Settings → Mesh data* turns the recording off or changes the retention. Positions are location data: keep that in
+times as long), and *Settings → Mesh and radio → Mesh data* turns the recording off or changes the retention. Positions are location data: keep that in
 mind before sharing the file or the screen. Your labels and notes are never deleted by the clean-up and never sent over the radio.
 
 ### Street map
@@ -457,7 +458,7 @@ are cleaned and placed in marked data blocks, the instructions come after them, 
 refused, and the answer is stripped of links and markup and checked for a leaked prompt (tests: `backend/tests/test_safety.py`). This lowers the risk; it is not a guarantee.
 
 **Spam:** a sender whose messages arrive faster than the rate limit gets a "Slow down"; five such messages in a minute put them on a 10 minute **timeout** (one notice, then silence,
-commands included; everything they send is dropped until it is over, and they get one "Timeout over" message when it is, unless you turn that off). Limits → Spam guard sets the numbers and Limits → On timeout lists who is on one.
+commands included; everything they send is dropped until it is over, and anything they had waiting is discarded; they get one "Timeout over" message when it is, unless you turn that off). Limits → Spam guard sets the numbers and Limits → On timeout lists who is on one, with the time left and a button to lift it. Timeouts are kept in memory only.
 
 ## Troubleshooting
 
@@ -474,19 +475,21 @@ commands included; everything they send is dropped until it is over, and they ge
 | **"Model … is not installed"** | Install it from the Model page, or `ollama pull <name>`. |
 | **Indexing fails: embedding model not installed** | Install `nomic-embed-text` on the Model page, or turn on *Keyword-only search* there to index without one. |
 | **"Re-index needed"** | The index was built with a different embedding model. Remove the library entry and index again. Keyword search keeps working meanwhile. |
-| **"Not found yet: my library is still being indexed"** | Indexing is on pass 1, so the article may not be searchable yet. Check the Knowledge page. |
+| **"Not found yet: my library is still being indexed"** | Indexing is on pass 1, so the article may not be searchable yet, and *Answer from the AI's memory* (Settings → General → Answers) is off. Check the Knowledge page. |
 | **Every answer is "Not found in my offline library"** | Nothing relevant was retrieved. Open the question in the Live Feed to see what was found, and use the search playground. Is the right file indexed? Is only the demo data loaded? |
 | **Indexing is much slower than expected** | Check where the embedding model is running: `ollama ps` should show it on `100% GPU`. If it shows mostly CPU (this happened on a 4 GB card when the chat model had loaded first and taken the memory), run `ollama stop llama3.2:3b` and `ollama stop nomic-embed-text`; the embedder reloads onto the GPU on its next request. Measured here: 20 chunks/s on CPU, 73 on GPU. |
 | **First answer is very slow** | The model is loading into memory. Later answers are faster. |
 | **Answers end in `...`** | They were cut to fit. Allow more parts, raise the byte limit (up to 233), or lower *max tokens*. |
 | **"Busy: N of your questions are already waiting" / "Busy, try again later"** | The sender already has the most questions allowed waiting, or the whole queue is full. Both limits are under Settings. Questions inside the cooldown are normally queued, not rejected. |
+| **"This name is not allowed to reach LoRaPedia"** | The page was opened by a host name the Host check does not know. Open it by its IP address, or add the name under Settings → Security. |
+| **I forgot the web password** | Remove it from the node's own database: `docker compose exec lorapedia python -c "import sqlite3; c = sqlite3.connect('/data/lorapedia.db'); c.execute(\"DELETE FROM kv WHERE k = 'web_auth'\"); c.commit()"` (without Docker: the same on `data/lorapedia.db`). The page then opens without a password; set a new one under Settings → Security. Only someone with access to the machine can do this. |
 | **Page is blank or looks broken after an update** | Hard-refresh the browser (Ctrl+Shift+R). |
 | **Download fails or stalls** | It keeps its progress: press Resume. This step needs internet; everything else does not. |
 | **"The updater could not be reached"** | The `updater` container is not running (`docker compose ps`), or you removed it. Without it, updates are by hand: `docker compose pull && docker compose up -d`. |
-| **An update "rolled back"** | The new version did not become healthy, so the previous one was restored. Settings → Updates says why; that version is not retried. Check `docker compose logs lorapedia`. |
+| **An update "rolled back"** | The new version did not become healthy, so the previous one was restored. Settings → Updates and backups says why; that version is not retried. Check `docker compose logs lorapedia`. |
 | **Bluetooth radio not found in Docker** | Not supported in Docker. Use `./run.sh`. |
 
-Still stuck? The server prints a log (`docker compose logs lorapedia`, or the terminal running `./run.sh`).
+Still stuck? The server prints a log (`docker compose logs lorapedia`, or the terminal running `./run.sh`). At the default level it shows each message and what was decided (answered, queued, rate limited, timeout), every part sent with its try number and hop limit, every acknowledgement or failure, and each answer; never what anyone asked or answered. `LORAPEDIA_LOG_LEVEL` changes it.
 
 ## Development
 
@@ -494,7 +497,7 @@ Still stuck? The server prints a log (`docker compose logs lorapedia`, or the te
 # backend (Python 3.11+)
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest                         # over 1,000 tests; no hardware or models needed
+.venv/bin/pytest                         # over 1,400 tests; no hardware or models needed
 .venv/bin/python -m lorapedia            # API on :8000
 
 # frontend (Node 20+), in another terminal
@@ -511,12 +514,12 @@ backend/    FastAPI app (lorapedia/), tests (tests/)
 frontend/   React + Vite + TypeScript + Tailwind UI
 docker/     Dockerfiles: the app (multi-stage) and the updater
 updater/    the updater container's program
-scripts/    release checks used by CI
-docs/       Meshtastic setup, updating, and releasing guides
+scripts/    release checks used by CI, a compose smoke test, and the move-to-Docker helpers
+docs/       Meshtastic setup, migrating to Docker, updating, and releasing guides
 ```
 
 The tests cover the byte-limit and splitting logic (including multi-byte text), trigger parsing, rate limiting,
-the message engine, the ZIM reader and indexer, retrieval, the radio adapter (against a fake device), the
+the message engine (spam guard, retries and acknowledgement waits, search rewriting, comparisons), mesh and weather questions, prompt-injection defences, web security checks, the ZIM reader and indexer, retrieval, the radio adapter (against a fake device), the
 downloader, and the API. The web UI was tested by hand in a browser; it has no automated tests yet.
 
 Architecture and the message flow are in [ARCHITECTURE.md](ARCHITECTURE.md). Cutting a release: [docs/RELEASING.md](docs/RELEASING.md).
@@ -544,7 +547,7 @@ Where the build departs from the original brief or chose a default for something
 
 - Verified on one real radio and real Wikipedia (the Quick Reference package, indexed with `nomic-embed-text`): a
   **RAK4631 over USB** exchanged a direct message with a phone-connected node and the answer came back (about 1.5 s
-  with a local 3B model). Network and Bluetooth connections, other devices, and channel-mode replies are only tested
+  with a local 3B model). Network and Bluetooth connections and other devices are only tested
   against a fake radio.
 - Only the Quick Reference package has been installed. The larger packages' download, indexing time and disk use are
   extrapolated, not measured.

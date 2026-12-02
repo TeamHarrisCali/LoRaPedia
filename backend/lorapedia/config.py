@@ -50,7 +50,7 @@ class Settings(BaseModel):
     # (never above 7) so a message that could not find its way gets further through the mesh. Only while wait_for_ack is on; 0 = never resend.
     send_retries: int = Field(2, ge=0, le=5)
     retry_hop_step: int = Field(1, ge=0, le=3)
-    # When the whole library is indexed and still has nothing, answer from the model's memory, marked as a guess.
+    # When the library has nothing (after a second search with better words), answer from the model's memory, marked as a guess. Also while indexing is unfinished.
     ai_fallback: bool = True
     # When the first search finds little, or the model says the passages do not help, ask the model for better search words ("I broke my arm, what do I
     # do?" -> "fracture bone first aid splint") and look again before giving up on the library. One extra short model call, only when needed.

@@ -364,7 +364,7 @@ class Engine:
         if name == "stats":
             st = self.store.today_stats()
             return f"{st['queries']} Qs today, avg {st['avg_latency_s']}s, queue {self.pending_count}."
-        # "more": release the next held part (only used when auto_send_parts is off)
+        # "more": release the next held part (used when auto_send_parts is off, and for parts held back after one was not acknowledged)
         held = self._more.get(packet.sender_id)
         if not held:
             return "Nothing more to send."

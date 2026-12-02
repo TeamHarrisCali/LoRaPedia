@@ -1,13 +1,16 @@
 # LoRaPedia + Ollama + an updater.   Start:  docker compose up -d     Open:  http://localhost:8000
 #
-# Everything runs locally. The only internet use is when YOU press a download button (a model, a Wikipedia file) and the
-# update checks described below, which you can switch off in Settings -> Updates.
+# Everything runs locally. The only internet use is when YOU press a download button (a model, a Wikipedia file), the update
+# checks described below (for LoRaPedia and for Wikipedia editions), which you can switch off in Settings -> Updates, and the
+# optional street map (off by default).
 #
 # UPDATES. The `updater` service checks this project's GitHub releases and, when Settings -> Updates allows, replaces the
 # `lorapedia` container with the newest release after verifying its signature (it rolls back if the new version does not
 # come up healthy). It is the only container that holds the Docker socket; the app, which processes text from the mesh,
 # never does. To update by hand instead, remove the `updater` service and run:  docker compose pull && docker compose up -d
-# The updater records which image to run in a `.env` file next to this one (LORAPEDIA_IMAGE=...). Details: docs/UPDATING.md.
+# The updater records which image to run in a `.env` file next to this one (LORAPEDIA_IMAGE=...). It names this file and your
+# docker-compose.override.yml (if you have one) when it replaces the container. Settings -> Updates also has a Beta channel
+# (test versions) and "Return to stable". It never changes this file, the updater or Ollama: those are yours. Details: docs/UPDATING.md.
 #
 # Developing? docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
@@ -33,7 +36,7 @@ services:
     #   * A radio plugged in LATER whose group was not seen at start needs `docker compose restart lorapedia` once.
     # Not wanted? Delete `user`, `cap_add`, `device_cgroup_rules`, the /dev line and LORAPEDIA_DEVICE_DIR (a WiFi radio needs none).
     user: "0:0"
-    # Named explicitly so that an IMAGE WITHOUT the entrypoint (a release before this one) fails to start instead of silently running
+    # Named explicitly so that an IMAGE WITHOUT the entrypoint (a release before 0.1.8) fails to start instead of silently running
     # the app as root. Update the image first (Settings -> Updates), then use this file.
     entrypoint: ["lorapedia-entrypoint"]
     command: ["lorapedia"]       # setting `entrypoint` clears the image's own CMD, so the command has to be given again here
@@ -44,8 +47,9 @@ services:
     depends_on:
       - ollama
     ports:
-      # Published on this computer only. The web interface has NO PASSWORD: change "127.0.0.1:" only on a network you trust
-      # and never expose it to the internet (see README, "Security").
+      # Published on this computer only. The web interface has no password unless you set one (Settings -> Security), and a password
+      # is not encrypted over plain http: change "127.0.0.1:" only on a network you trust and never expose it to the internet
+      # (see README, "Security").
       - "127.0.0.1:8000:8000"
     volumes:
       - lorapedia-data:/data                       # databases, Wikipedia files, settings

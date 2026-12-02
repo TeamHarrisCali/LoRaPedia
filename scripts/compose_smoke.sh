@@ -5,7 +5,10 @@
 #
 # Why this exists: the CI job that starts the image with `docker run` once passed while the compose file was broken (it named an
 # entrypoint, which silently drops the image's command, so the container crash-looped). Only the compose file, as written, proves the
-# compose file. Set SMOKE_PORT if 8000 is taken. Exit 0 = healthy, unprivileged, no capabilities.
+# compose file. Set SMOKE_PORT if 8000 is taken, SMOKE_PROJECT to change the throwaway compose project name (default lpsmoke), and
+# SMOKE_NO_RADIO=1 on a computer with a real radio plugged in. Exit 0 = healthy, unprivileged, no capabilities.
+# CI runs it on the repository's compose file and a freshly built image; before a release it is also run on the docker-compose.yml
+# attached to the published release with the published image (docs/RELEASING.md, "Checking what was published").
 set -eu
 
 IMAGE="${1:?usage: compose_smoke.sh IMAGE [COMPOSE_FILE]}"

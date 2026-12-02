@@ -11,8 +11,8 @@
 
 # A USB radio needs nothing here: docker-compose.yml finds any Meshtastic radio on USB by itself.
 #
-# A different port (uncomment both lines). The web interface has NO PASSWORD: keep 127.0.0.1 unless you trust the whole network
-# (see README, Security).
+# A different port (uncomment both lines). The web interface has no password unless you set one (Settings -> Security), and a
+# password is not encrypted over plain http: keep 127.0.0.1 unless you trust the whole network (see README, Security).
 #
 #   lorapedia:
 #     ports: !override ["127.0.0.1:8080:8000"]

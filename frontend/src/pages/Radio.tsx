@@ -12,7 +12,7 @@ import type { RadioStatus } from "../lib/types";
 import { usePoll } from "../lib/usePoll";
 import { RadioConnect } from "../components/RadioConnect";
 
-const SAMPLE = "Photosynthesis converts light, water and carbon dioxide into sugar and oxygen. [wp:Photosynthesis]";
+const SAMPLE = "Photosynthesis converts light, water and carbon dioxide into sugar and oxygen. [src:Photosynthesis]";
 
 const TABS = [{ id: "connection", label: "Connection" }, { id: "replies", label: "Replies" }];
 

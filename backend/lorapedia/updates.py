@@ -3,7 +3,7 @@
 READ THIS FIRST, it is the whole security story of this file:
 
 * The only thing the CHECK ever fetches is one small JSON document of REPO (a constant: no request, setting or environment variable
-  changes it): `releases/latest` on the stable channel, or the last few releases on the beta channel (Settings -> Updates, off by
+  changes it): `releases/latest` on the stable channel, or the newest 100 releases on the beta channel (the highest version wins, compared numerically) (Settings -> Updates, off by
   default), over HTTPS with the certificate verified, redirects refused, a timeout and a size cap. It is parsed strictly: the tag must
   be `vX.Y.Z` (or, on the beta channel only, `vX.Y.Z-beta.N` flagged by GitHub as a pre-release) and nothing else from it is trusted.
   Release notes are shown as plain text only, and the only link ever given to the page is built from the validated tag. Nothing is
