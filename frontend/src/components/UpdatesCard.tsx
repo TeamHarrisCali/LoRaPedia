@@ -117,7 +117,7 @@ export function UpdatesCard({ draft, set }: { draft: Settings; set: (p: Partial<
       </Field>
       {a && a.channel !== draft.update_channel && <p role="status" className="mb-3 text-sm text-amber-text">Save, then press Check now to look on the {draft.update_channel} channel.</p>}
       <Toggle checked={draft.update_check} onChange={(v) => set({ update_check: v })} label="Look for new LoRaPedia releases"
-        help="About once a day it asks github.com for this project's latest release. Nothing else is sent, no telemetry." />
+        help="About once a day it asks github.com for this project's latest release. Nothing else is sent, no usage tracking." />
       <Toggle checked={draft.auto_update} onChange={(v) => set({ auto_update: v })} disabled={!!a && !a.can_apply && a.install.kind !== "docker"} label="Install them automatically"
         help={`Only in a Docker install with the updater container. It waits until the node has been quiet for a few minutes, verifies the release's signature, and rolls back if the new version does not start. ${a && !a.can_apply && a.install.kind !== "docker" ? "This installation cannot update itself, so this has no effect here." : ""}`} />
 
