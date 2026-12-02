@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { CloseRangeFix } from "../components/CloseRangeFix";
 import { NodePicker } from "../components/NodePicker";
 import { Pager } from "../components/Pager";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
@@ -184,6 +185,7 @@ export function RadioSettings() {
   return (
     <>
       <PageHeader title="Radio settings" subtitle="What is stored on the radio itself. Changing it is off until you switch it on in Settings." />
+      <CloseRangeFix />
       {v && !v.connected && <p role="status" className="mb-4 rounded-md border border-line bg-surface p-3 text-sm">No radio is connected, so there is nothing to show. Connect one on the <Link className="underline" to="/radio">Radio page</Link>.</p>}
       {v?.connected && !writable && (
         <p role="status" className="mb-4 rounded-md border border-line bg-surface p-3 text-sm">You can look at the radio's settings but not change them. <Link className="underline" to="/settings">Turn editing on in Settings</Link> if you want it.</p>

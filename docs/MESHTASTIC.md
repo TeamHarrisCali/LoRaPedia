@@ -132,8 +132,14 @@ An answer in a single message is never waited for or sent again. A radio that gi
 stronger than about -35 dBm (normal links are -60 to -120 dBm) overloads the receiver, so it cannot decode properly and acknowledgements
 are lost although the device is right there. When a delivery fails to a node whose last signal was that strong, the failure text in the
 Live Feed and the log says so, with the signal, and suggests moving the radios a few metres apart (or to different rooms) for testing.
-This hint needs the mesh data to be recorded (Settings → Mesh data), because the signal comes from there. It is a hint about a cause
-software cannot fix; nothing about sending changes.
+This hint needs the mesh data to be recorded (Settings → Mesh data), because the signal comes from there.
+
+The common cause is the radio's own **transmit power**. LoRaPedia's replies come from your radio, and at full power (some radios are set to 30 dBm) a few feet
+away they overload the other radio's receiver, while that radio's own weaker messages reach you reliably: messages to the node work, replies are lost. When
+such failures have happened in the last day and the transmit power is above 10 dBm, the Radio and Radio settings pages show a banner with a button that lowers
+it to 10 dBm. It is the ordinary radio settings change: it needs editing turned on (Settings → Mesh and radio), keeps a copy of the old settings, and
+restarts the radio for a few seconds. Raise the power again (Radio settings → LoRa → Transmit power) before using the node at a distance, because a
+lower power shortens the range.
 
 ## Good manners on a shared mesh
 

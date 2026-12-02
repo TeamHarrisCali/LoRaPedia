@@ -5,6 +5,16 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.12.0-beta.1] - 2026-12-02
+
+A test version for the beta channel: **replies to a device a few feet away were being lost.** Compose file unchanged.
+
+### Added
+- **A one-click fix for lost replies at close range.** Messages from a phone to the node arrived reliably, but the node's replies back to it kept failing with "no acknowledgement
+  after the retries", although the radios were a few feet apart. The node's radio was transmitting at 30 dBm, which overloads a nearby radio's receiver. When such failures have
+  happened in the last day and the transmit power is above 10 dBm, the Radio and Radio settings pages show a banner with a button that lowers it to 10 dBm (the usual confirmed,
+  copied-first radio settings change; it needs editing turned on). Raise it again before using the node at a distance. README and docs/MESHTASTIC.md explain the cause and the manual route.
+
 ### Changed
 - **Documentation brought up to date with 0.11.0**: the README (settings paths now match the Settings tabs, commands, delivery and retries, password wording, new troubleshooting rows
   including how to recover a forgotten web password), ARCHITECTURE.md (the real message flow, new modules, delivery of a split answer), docs/MESHTASTIC.md, docs/UPDATING.md,

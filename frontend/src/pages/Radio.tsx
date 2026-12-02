@@ -3,6 +3,7 @@ import { Bubble } from "../components/Bubble";
 import { ByteMeter } from "../components/ByteMeter";
 import { SaveBar } from "../components/SaveBar";
 import { TabPanel, Tabs, rememberTab, rememberedTab } from "../components/Tabs";
+import { CloseRangeFix } from "../components/CloseRangeFix";
 import { Card, Field, PageHeader, SectionTitle, Toggle } from "../components/ui";
 import { api } from "../lib/api";
 import { utf8Bytes } from "../lib/format";
@@ -32,6 +33,7 @@ export function Radio() {
   return (
     <>
       <PageHeader title="Radio connection" subtitle="How LoRaPedia reaches your Meshtastic device, and how long replies can be. Who may ask is on Limits." />
+      <CloseRangeFix />
 
       <Tabs label="Radio sections" tabs={TABS} active={tab} onChange={(id) => { setTab(id); rememberTab("radio", id); }} />
 

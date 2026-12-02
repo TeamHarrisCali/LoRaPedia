@@ -170,6 +170,11 @@ class Store:
             self._db.execute("DELETE FROM deliveries WHERE packet_id=?", (packet_id,))
             self._db.commit()
 
+    def close_range_failures(self, since: float) -> int:
+        """Failed deliveries since `since` that were put down to two radios being too close together (see api.too_close_hint)."""
+        with self._lock:
+            return self._db.execute("SELECT COUNT(*) FROM deliveries WHERE state='failed' AND detail LIKE '%overloading each other%' AND updated >= ?", (since,)).fetchone()[0]
+
     def delivery_attach(self, packet_ids: list[int], query_id: int) -> None:
         with self._lock:
             self._db.executemany("UPDATE deliveries SET query_id=? WHERE packet_id=?", [(query_id, p) for p in packet_ids])

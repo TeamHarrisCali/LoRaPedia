@@ -135,6 +135,7 @@ class IndexStart(BaseModel):
 
 
 TOO_CLOSE_DBM = -35  # a LoRa signal stronger than this (normal links are -60 to -120) overloads the receiver
+CLOSE_RANGE_DBM = 10  # the transmit power offered for working close to other radios (the radio's own default is far higher)
 log = logging.getLogger(__name__)
 _NON_RADIO_OPTIONS = {"http_transport", "github_transport", "updater_transport", "environ"}
 
@@ -878,6 +879,16 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
     @app.get("/api/radio/config")
     async def radio_config_view():
         return await run_config(radio_config.view)
+
+    @app.get("/api/radio/close-range")
+    async def radio_close_range():
+        """Everything the "replies to nearby devices are being lost" banner needs: how many deliveries failed for that reason in the last day, and what
+        this radio's transmit power is. The fix itself is an ordinary change through PUT /api/radio/config, so it is confirmed, copied and reversible."""
+        view = await asyncio.to_thread(radio_config.view)
+        lora = next((s for s in view["sections"] if s["name"] == "lora"), {"fields": []})
+        field = lambda name: next((f["value"] for f in lora["fields"] if f["name"] == name), None)
+        return {"failures": store.close_range_failures(time.time() - 86400), "tx_power": field("tx_power"), "rx_boosted_gain": field("sx126x_rx_boosted_gain"),
+                "suggested_tx_power": CLOSE_RANGE_DBM, "connected": view["connected"], "writable": view["writable"]}
 
     @app.post("/api/radio/config/pull")
     async def radio_config_pull():
