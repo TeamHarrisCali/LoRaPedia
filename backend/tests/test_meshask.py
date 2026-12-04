@@ -533,6 +533,7 @@ async def with_readings(*obs):
     "weather update", "current conditions", "what's the weather forecast", "is it cold outside", "is it hot", "is it humid out", "how hot is it", "how cold is it outside",
     "will it rain today", "is it raining", "is it going to rain", "environmental info", "env info", "environment readings", "env data", "air pressure",
     "what's the barometric pressure", "barometer", "how's the weather here", "what is the weather in the area", "local weather", "how are the conditions outside",
+    "hows the weather?", "whats the weather", "whats the temp outside?", "whats the temp", "what is the temp outside", "hows the weather here", "temps outside?",
 ])
 def test_weather_and_environment_questions_go_to_the_sensors(question):
     r = route(question)

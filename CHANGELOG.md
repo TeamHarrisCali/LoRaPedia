@@ -5,6 +5,14 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.12.0-beta.3] - 2026-12-04
+
+A test version for the beta channel: **weather questions typed the way people text them now reach the sensors.** Compose file unchanged.
+
+### Fixed
+- "hows the weather?" and "whats the temp outside?" were answered from the library (an article on weather forecasting, or "Not found") instead of from the nodes' temperature, humidity and pressure
+  readings, because the question router only knew "how's" with an apostrophe and "temperature" in full. A missing apostrophe in "whats", "hows", "wheres" and similar words is now ignored, and "temp" and "temps" mean temperature.
+
 ## [0.12.0-beta.2] - 2026-12-04
 
 A test version for the beta channel: **questions are answered much faster on a large library.** Compose file unchanged.

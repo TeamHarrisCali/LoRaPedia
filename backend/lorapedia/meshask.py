@@ -41,9 +41,15 @@ class Intent:
     sure: bool = True               # False: only claim the question when `target` is a node we know (else it is for Wikipedia)
 
 
+_NO_APOSTROPHE = re.compile(r"\b(what|how|where|who|when|why|that|there|here)s\b")
+_TEMP = re.compile(r"\btemps?\b")
+
+
 def _norm(text: str) -> str:
     text = text.lower().replace("’", "'").replace("‘", "'")
-    return " ".join(re.sub(r"[^\w!' ]", " ", text).split())
+    text = " ".join(re.sub(r"[^\w!' ]", " ", text).split())
+    # People type on a phone keyboard over a radio: "hows the weather", "whats the temp outside".
+    return _TEMP.sub("temperature", _NO_APOSTROPHE.sub(r"\1's", text))
 
 
 def _hours(t: str, default: int | None = None) -> int | None:
