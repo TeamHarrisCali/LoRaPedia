@@ -5,6 +5,17 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.12.0-beta.2] - 2026-12-04
+
+A test version for the beta channel: **questions are answered much faster on a large library.** Compose file unchanged.
+
+### Changed
+- **Fast search on big libraries.** With the complete Wikipedia (12 million passages) every question compared itself with every stored vector, which means reading 38 GB, about a minute, and the web
+  page froze while it ran. Each vector now also has a copy one bit per number (32 times smaller, so it stays in memory); a question ranks those and re-checks only the best 300 against the exact vectors. On a
+  sample of real vectors the top 10 matched the exhaustive search 98% of the time. An index made before this version is converted in the background after the update (a few minutes, resumes if
+  interrupted; Settings reads the progress from `/api/kb/stats`), and searches use the exact vectors until it finishes. Library bundles you import get the copies too.
+- Searching runs in worker threads, so the web page and the health check keep answering during a search, and a library count that took a moment is remembered for a few seconds.
+
 ## [0.12.0-beta.1] - 2026-12-02
 
 A test version for the beta channel: **replies to a device a few feet away were being lost.** Compose file unchanged.
