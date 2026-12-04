@@ -32,7 +32,7 @@ from pathlib import Path
 import sqlite_vec
 
 from . import __version__
-from .index import Index, remove_zim_rows
+from .index import Index, keeps_bits, remove_zim_rows
 from .zim import ZimReader
 
 log = logging.getLogger(__name__)
@@ -316,12 +316,17 @@ def merge_index(dest_path: str, bundle_db: Path | None, zims: list[dict], replac
                 con.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS vec_chunks USING vec0(embedding float[{int(src_dim[0])}])")
                 con.execute("INSERT OR REPLACE INTO meta VALUES ('embedder', ?)", (src_emb[0],))
                 con.execute("INSERT OR REPLACE INTO meta VALUES ('dim', ?)", (src_dim[0],))
+                if int(src_dim[0]) % 8 == 0:  # a new index starts with the compact copies that make search fast
+                    con.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS vec_bits USING vec0(embedding bit[{int(src_dim[0])}])")
+                    con.execute("INSERT OR REPLACE INTO meta VALUES ('bits_ready', '1')")
             offset = con.execute("SELECT COALESCE(MAX(id), 0) FROM main.chunks").fetchone()[0]
             con.execute("INSERT INTO main.chunks(id, zim, entry_id, title, section, ord, text) "
                         "SELECT id + ?, zim, entry_id, title, section, ord, text FROM src.chunks", (offset,))
             con.execute("INSERT INTO chunks_fts(rowid, title, text) SELECT id + ?, title, text FROM src.chunks", (offset,))
             if src_emb:
                 con.execute("INSERT INTO vec_chunks(rowid, embedding) SELECT rowid + ?, embedding FROM src.vec_chunks", (offset,))
+                if keeps_bits(con):
+                    con.execute("INSERT INTO vec_bits(rowid, embedding) SELECT rowid + ?, vec_quantize_binary(embedding) FROM src.vec_chunks", (offset,))
             con.execute("INSERT INTO main.index_state(zim, last_entry, articles, chunks, status, params, error, updated, phase, rest_from) "
                         "SELECT zim, last_entry, articles, chunks, CASE WHEN status IN ('running','paused') THEN 'idle' ELSE status END, "
                         "params, error, updated, phase, rest_from FROM src.index_state")

@@ -258,6 +258,18 @@ def test_importing_beside_a_library_of_its_own_keeps_both_working_and_ids_apart(
     assert search_titles(b, "what is a quasar")
 
 
+def test_imported_passages_get_compact_vectors_too_so_fast_search_finds_them(nodes):
+    a = nodes("a")
+    b = nodes("b", zim_name="mine.zim")
+    do_import(b, export(a).content)
+    db = b.app.state.index.db
+    assert b.app.state.index.bits_state() == {"state": "ready"}
+    assert db.execute("SELECT COUNT(*) FROM vec_bits").fetchone()[0] == db.execute("SELECT COUNT(*) FROM vec_chunks").fetchone()[0]
+    assert search_titles(b, "what is a quasar")
+    b.delete("/api/kb/library/sample.zim")
+    assert db.execute("SELECT COUNT(*) FROM vec_bits").fetchone()[0] == db.execute("SELECT COUNT(*) FROM vec_chunks").fetchone()[0]
+
+
 def test_importing_the_same_bundle_again_is_refused_unless_replace_is_chosen(nodes):
     a, b = nodes("a"), nodes("b", zim_name="other.zim", index=False)
     data = export(a).content

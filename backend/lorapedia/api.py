@@ -303,8 +303,10 @@ def create_app(data_dir: str | None = None, *, llm=None, embedder: Embedder | No
         wiki_updates.start()
         backups.start()
         mesh.start()
+        index.start_bits_build()  # an index made before the compact vector copies existed is converted in the background
         yield
         indexer.stop()
+        await asyncio.to_thread(index.stop_bits_build)
         worker.cancel()
         updates.stop()
         wiki_updates.stop()

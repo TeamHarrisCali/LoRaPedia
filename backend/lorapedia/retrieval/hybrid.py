@@ -1,5 +1,6 @@
 """Hybrid retrieval: BM25 (FTS5) + vector KNN, fused with RRF, then lightly reranked."""
 
+import asyncio
 import logging
 import re
 
@@ -57,25 +58,26 @@ class HybridRetriever:
         terms = query_terms(query)
         if not terms:
             return []
-        fts_ids = self.index.fts_search(fts_match(terms), CANDIDATES)
+        # The database work runs in worker threads: on a big library it takes seconds, and the web server must keep answering.
+        fts_ids = await asyncio.to_thread(self.index.fts_search, fts_match(terms), CANDIDATES)
 
         vec_hits: list[tuple[int, float]] = []
-        if self.index.embedder_name() == self.embedder.name:
+        stored = await asyncio.to_thread(self.index.embedder_name)
+        if stored == self.embedder.name:
             try:
                 (qvec,) = await self.embedder.embed([query], query=True)
-                vec_hits = self.index.vec_search(qvec, CANDIDATES)
+                vec_hits = await asyncio.to_thread(self.index.vec_search, qvec, CANDIDATES)
             except Exception as exc:  # embedder down: degrade to keyword-only rather than fail
                 log.warning("vector search skipped: %s", exc)
-        elif self.index.embedder_name():
-            log.warning("index built with %s but %s is configured; vector search disabled",
-                        self.index.embedder_name(), self.embedder.name)
+        elif stored:
+            log.warning("index built with %s but %s is configured; vector search disabled", stored, self.embedder.name)
 
         fts_rank = {cid: r for r, cid in enumerate(fts_ids, 1)}
         vec_rank = {cid: r for r, (cid, _) in enumerate(vec_hits, 1)}
         vec_cos = dict(vec_hits)
         # Vector-only candidates must clear a similarity floor; keyword hits always qualify.
         pool = set(fts_rank) | {c for c, cos in vec_cos.items() if cos >= MIN_VEC_COS}
-        rows = self.index.get_chunks(list(pool))
+        rows = await asyncio.to_thread(self.index.get_chunks, list(pool))
 
         qstems = {_stem(t) for t in terms}
         focus = focus_phrase(query)
@@ -126,9 +128,9 @@ class RoutingRetriever:
 
     @property
     def mode(self) -> str:
-        return "index" if self.index.chunk_count() else "demo"
+        return "index" if self.index.has_chunks() else "demo"
 
     async def search(self, query: str, k: int) -> list[Chunk]:
-        if not self.index.chunk_count():
+        if not await asyncio.to_thread(self.index.has_chunks):
             return await self.demo.search(query, k)
         return await HybridRetriever(self.index, self._embedder()).search(query, k)

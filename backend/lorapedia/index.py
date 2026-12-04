@@ -3,7 +3,10 @@
 import asyncio
 import json
 import logging
+import math
 import sqlite3
+import struct
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -44,38 +47,86 @@ def remove_zim_rows(db: sqlite3.Connection, name: str) -> None:
     db.execute("INSERT INTO chunks_fts(chunks_fts, rowid, title, text) SELECT 'delete', id, title, text FROM chunks WHERE zim=?", (name,))
     if has_vec:
         db.execute("DELETE FROM vec_chunks WHERE rowid IN (SELECT id FROM chunks WHERE zim=?)", (name,))
+        if has_table(db, "vec_bits"):
+            db.execute("DELETE FROM vec_bits WHERE rowid IN (SELECT id FROM chunks WHERE zim=?)", (name,))
     db.execute("DELETE FROM chunks WHERE zim=?", (name,))
     db.execute("DELETE FROM index_state WHERE zim=?", (name,))
     db.execute("DELETE FROM zims WHERE name=?", (name,))
     if has_vec and db.execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is None:
         # Empty index: forget the embedder so a different one can be chosen next time.
         db.execute("DROP TABLE IF EXISTS vec_chunks")
-        db.execute("DELETE FROM meta WHERE k IN ('embedder','dim')")
+        db.execute("DROP TABLE IF EXISTS vec_bits")
+        db.execute("DELETE FROM meta WHERE k IN ('embedder','dim','bits_ready','bits_upto','bits_next')")
+
+
+def has_table(db: sqlite3.Connection, name: str) -> bool:
+    return db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (name,)).fetchone() is not None
+
+
+def keeps_bits(db: sqlite3.Connection) -> bool:
+    """New vectors also go into the compact copy once it exists (finished, or being converted from the older vectors)."""
+    flags = dict(db.execute("SELECT k, v FROM meta WHERE k IN ('bits_ready','bits_upto')").fetchall())
+    return ("bits_ready" in flags and flags["bits_ready"] == "1" or "bits_upto" in flags) and has_table(db, "vec_bits")
 
 
 class IndexMismatch(RuntimeError):
     pass
 
 
+# Fast vector search. Comparing a question with every vector in a big library means reading all of them (12 million
+# chunks of 768 numbers is 38 GB), which took over a minute. So each vector also gets a one-bit-per-number copy (96 bytes
+# instead of 3 KB, 32 times smaller, so it stays in memory); the search ranks those, then re-checks only the best few
+# hundred against the exact vectors.
+BITS_OVERSAMPLE = 5
+BITS_MIN_CANDIDATES = 300
+BITS_BATCH_CHUNKS = 4  # vec0 stores 1024 vectors per chunk; this many chunks are converted per transaction
+COUNT_TTL_S = 5.0
+
+
+def _open(path: str, *, timeout: float = 30.0) -> sqlite3.Connection:
+    db = sqlite3.connect(path, timeout=timeout, check_same_thread=False)
+    db.row_factory = sqlite3.Row
+    db.enable_load_extension(True)
+    sqlite_vec.load(db)
+    db.enable_load_extension(False)
+    return db
+
+
 class Index:
     def __init__(self, path: str | Path = ":memory:") -> None:
-        self.db = sqlite3.connect(str(path), check_same_thread=False)
-        self.db.row_factory = sqlite3.Row
-        self.db.enable_load_extension(True)
-        sqlite_vec.load(self.db)
-        self.db.enable_load_extension(False)
+        self.path = str(path)
+        self.db = _open(self.path)
+        self._local = threading.local()  # one read connection per thread: a shared one is not safe across threads
+        self._count: tuple[float, int] | None = None
+        self._bits_thread: threading.Thread | None = None
+        self._bits_stop = threading.Event()
         self.db.executescript(SCHEMA)
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(index_state)")}
         for name, ddl in (("phase", "TEXT NOT NULL DEFAULT 'all'"), ("rest_from", "INTEGER NOT NULL DEFAULT 0")):
             if name not in cols:  # databases created before two-pass indexing
                 self.db.execute(f"ALTER TABLE index_state ADD COLUMN {name} {ddl}")
         self.db.commit()
-        self.path = str(path)
+
+    def reader(self) -> sqlite3.Connection:
+        """A connection for reading on the calling thread (searches run in worker threads, away from the event loop)."""
+        if self.path == ":memory:":
+            return self.db
+        db = getattr(self._local, "db", None)
+        if db is None:
+            db = _open(self.path)
+            db.execute("PRAGMA query_only=ON")
+            db.execute("PRAGMA cache_size=-65536")
+            self._local.db = db
+        return db
 
     # ---- meta / vector table ------------------------------------------------------------
 
     def _meta(self, key: str) -> str | None:
-        row = self.db.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
+        return self._meta_on(self.reader(), key)
+
+    @staticmethod
+    def _meta_on(db: sqlite3.Connection, key: str) -> str | None:
+        row = db.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
         return row["v"] if row else None
 
     def embedder_name(self) -> str | None:
@@ -86,8 +137,11 @@ class Index:
         current = self._meta("embedder")
         if current is None:
             self.db.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS vec_chunks USING vec0(embedding float[{dim}])")
-            self.db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)",
-                                [("embedder", embedder_name), ("dim", str(dim))])
+            meta = [("embedder", embedder_name), ("dim", str(dim))]
+            if dim % 8 == 0:  # a new index keeps its bit copies up to date from the start
+                self.db.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS vec_bits USING vec0(embedding bit[{dim}])")
+                meta.append(("bits_ready", "1"))
+            self.db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", meta)
             self.db.commit()
         elif current != embedder_name or int(self._meta("dim")) != dim:
             raise IndexMismatch(
@@ -163,55 +217,198 @@ class Index:
         rows: (entry_id, title, section, ord, text, vector)
         """
         with self.db:
+            if not self.db.in_transaction:
+                # Take the write lock before looking at the bit-copy state, so a conversion that starts now cannot miss these rows.
+                self.db.execute("BEGIN IMMEDIATE")
+            bits = keeps_bits(self.db)
             for entry_id, title, section, ord_, text, vec in rows:
                 cur = self.db.execute(
                     "INSERT INTO chunks(zim, entry_id, title, section, ord, text) VALUES (?,?,?,?,?,?)",
                     (zim, entry_id, title, section, ord_, text))
                 cid = cur.lastrowid
                 self.db.execute("INSERT INTO chunks_fts(rowid, title, text) VALUES (?,?,?)", (cid, title, text))
-                self.db.execute("INSERT INTO vec_chunks(rowid, embedding) VALUES (?,?)",
-                                (cid, sqlite_vec.serialize_float32(vec)))
+                blob = sqlite_vec.serialize_float32(vec)
+                self.db.execute("INSERT INTO vec_chunks(rowid, embedding) VALUES (?,?)", (cid, blob))
+                if bits:
+                    self.db.execute("INSERT INTO vec_bits(rowid, embedding) VALUES (?, vec_quantize_binary(?))", (cid, blob))
             self.db.execute(
                 "UPDATE index_state SET last_entry=?, articles=articles+?, chunks=chunks+?, updated=? WHERE zim=?",
                 (last_entry, articles, len(rows), time.time(), zim))
+        self._count = None
 
     # ---- reading ------------------------------------------------------------------------
 
     def stats(self) -> dict:
-        one = lambda q: self.db.execute(q).fetchone()[0] or 0  # noqa: E731
+        one = lambda q: self.reader().execute(q).fetchone()[0] or 0  # noqa: E731
         size = Path(self.path).stat().st_size if self.path != ":memory:" and Path(self.path).exists() else 0
         return {
             "articles": one("SELECT COALESCE(SUM(articles),0) FROM index_state"),
-            "chunks": one("SELECT COUNT(*) FROM chunks"),
+            "chunks": self.chunk_count(),
             "disk_bytes": size,
             "last_indexed": self.db.execute("SELECT MAX(updated) FROM index_state").fetchone()[0],
             "embedder": self.embedder_name(),
+            "fast_search": self.bits_state(),
         }
 
     def chunk_count(self) -> int:
-        return self.db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+        """Counting twelve million rows takes a moment, and the pages that show this poll it, so it is remembered briefly."""
+        now = time.monotonic()
+        if self._count is None or now - self._count[0] > COUNT_TTL_S:
+            self._count = (now, self.reader().execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+        return self._count[1]
+
+    def has_chunks(self) -> bool:
+        return self.reader().execute("SELECT 1 FROM chunks LIMIT 1").fetchone() is not None
 
     def fts_search(self, match: str, n: int) -> list[int]:
-        rows = self.db.execute(
+        rows = self.reader().execute(
             "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY bm25(chunks_fts, 8.0, 1.0) LIMIT ?",
             (match, n)).fetchall()
         return [r[0] for r in rows]
 
     def vec_search(self, vec: list[float], n: int) -> list[tuple[int, float]]:
         """Returns (chunk id, cosine similarity); vectors are normalised so cos = 1 - d^2/2."""
-        if not self._meta("embedder"):
+        db = self.reader()
+        if not self._meta_on(db, "embedder"):
             return []
-        rows = self.db.execute(
+        if self._meta_on(db, "bits_ready") == "1" and has_table(db, "vec_bits"):
+            return self._vec_search_bits(db, vec, n)
+        rows = db.execute(
             "SELECT rowid, distance FROM vec_chunks WHERE embedding MATCH ? AND k = ?",
             (sqlite_vec.serialize_float32(vec), n)).fetchall()
         return [(r[0], 1 - r[1] ** 2 / 2) for r in rows]
+
+    def _vec_search_bits(self, db: sqlite3.Connection, vec: list[float], n: int) -> list[tuple[int, float]]:
+        """Rank the compact copies, then score the best few hundred exactly (the same answer as comparing them all, nearly always)."""
+        query = sqlite_vec.serialize_float32(vec)
+        near = db.execute("SELECT rowid, distance FROM vec_bits WHERE embedding MATCH vec_quantize_binary(?) AND k = ?",
+                          (query, min(max(n * BITS_OVERSAMPLE, BITS_MIN_CANDIDATES), 4096))).fetchall()  # vec0 allows at most 4096
+        dim = len(vec)
+        scored: list[tuple[int, float]] = []
+        for rid, hamming in near:
+            exact = self._exact_vector(db, rid, dim)
+            if exact is None:  # layout not as expected: fall back on the bit distance (cos of the angle it implies)
+                scored.append((rid, math.cos(math.pi * hamming / dim)))
+            else:
+                scored.append((rid, 1 - db.execute("SELECT vec_distance_cosine(?, ?)", (query, exact)).fetchone()[0]))
+        scored.sort(key=lambda t: -t[1])
+        return scored[:n]
+
+    @staticmethod
+    def _exact_vector(db: sqlite3.Connection, rowid: int, dim: int) -> bytes | None:
+        """One stored vector, read straight from vec0's storage so only its own 3 KB is touched (a vec0 lookup by id scans)."""
+        try:
+            row = db.execute("SELECT chunk_id, chunk_offset FROM vec_chunks_rowids WHERE rowid=?", (rowid,)).fetchone()
+            if row is None or row[0] is None:
+                return None
+            size = dim * 4
+            blob = db.blobopen("vec_chunks_vector_chunks00", "vectors", row[0], readonly=True)
+            try:
+                blob.seek(row[1] * size)
+                data = blob.read(size)
+            finally:
+                blob.close()
+            return data if len(data) == size else None
+        except (sqlite3.Error, AttributeError):
+            return None
 
     def get_chunks(self, ids: list[int]) -> dict[int, sqlite3.Row]:
         if not ids:
             return {}
         marks = ",".join("?" * len(ids))
-        rows = self.db.execute(f"SELECT * FROM chunks WHERE id IN ({marks})", ids).fetchall()
+        rows = self.reader().execute(f"SELECT * FROM chunks WHERE id IN ({marks})", ids).fetchall()
         return {r["id"]: r for r in rows}
+
+    # ---- compact vector copies ----------------------------------------------------------
+
+    def bits_state(self) -> dict:
+        """off: not used (tiny or odd-sized vectors); building: older vectors being converted; ready: searches use them."""
+        db = self.reader()
+        if self._meta_on(db, "bits_ready") == "1":
+            return {"state": "ready"}
+        if not self._meta_on(db, "embedder") or int(self._meta_on(db, "dim") or 0) % 8:
+            return {"state": "off"}
+        nxt = self._meta_on(db, "bits_next")
+        total = db.execute("SELECT COALESCE(MAX(chunk_id),0) FROM vec_chunks_chunks").fetchone()[0]
+        return {"state": "building", "done": int(nxt or 0), "total": total}
+
+    def start_bits_build(self) -> None:
+        """Convert an index made before the compact copies existed, in the background; searches stay as they were until it is done."""
+        if self.path == ":memory:" or (self._bits_thread and self._bits_thread.is_alive()):
+            return
+        if self.bits_state()["state"] != "building":
+            return
+        self._bits_stop.clear()
+        self._bits_thread = threading.Thread(target=self._bits_main, name="bits-build", daemon=True)
+        self._bits_thread.start()
+
+    def stop_bits_build(self) -> None:
+        self._bits_stop.set()
+        if self._bits_thread:
+            self._bits_thread.join(timeout=30)
+
+    def _bits_main(self) -> None:
+        try:
+            result = self.build_bits(self._bits_stop.is_set)
+            log.info("fast search conversion: %s", result)
+        except Exception:
+            log.exception("fast search conversion failed; searches keep using the exact vectors")
+
+    def build_bits(self, should_stop=lambda: False) -> str:
+        """Make the compact copy of every stored vector. Resumable: progress is saved with each batch. Returns
+        'ready', 'stopped', 'mismatch' (counts disagree, left unused) or 'skipped'."""
+        db = _open(self.path, timeout=120)
+        try:
+            if self._meta_on(db, "bits_ready") == "1":
+                return "ready"
+            dim = int(self._meta_on(db, "dim") or 0)
+            if not self._meta_on(db, "embedder") or dim % 8 or not has_table(db, "vec_chunks"):
+                return "skipped"
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(f"CREATE VIRTUAL TABLE IF NOT EXISTS vec_bits USING vec0(embedding bit[{dim}])")
+            if self._meta_on(db, "bits_upto") is None:
+                upto = db.execute("SELECT COALESCE(MAX(rowid),0) FROM vec_chunks_rowids").fetchone()[0]
+                db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", [("bits_upto", str(upto)), ("bits_next", "1")])
+            db.commit()
+            upto = int(self._meta_on(db, "bits_upto"))
+            chunk = int(self._meta_on(db, "bits_next") or 1)
+            last = db.execute("SELECT COALESCE(MAX(chunk_id),0) FROM vec_chunks_chunks").fetchone()[0]
+            size, reported = dim * 4, chunk
+            while chunk <= last:
+                if should_stop():
+                    return "stopped"
+                db.execute("BEGIN IMMEDIATE")
+                stop_at = min(chunk + BITS_BATCH_CHUNKS - 1, last)
+                for cid in range(chunk, stop_at + 1):
+                    row = db.execute("SELECT validity, rowids FROM vec_chunks_chunks WHERE chunk_id=?", (cid,)).fetchone()
+                    vec = db.execute("SELECT vectors FROM vec_chunks_vector_chunks00 WHERE rowid=?", (cid,)).fetchone()
+                    if row is None or vec is None:
+                        continue
+                    validity, rowids, vectors = row[0], row[1], vec[0]
+                    ids = struct.unpack(f"<{len(validity) * 8}q", rowids[:len(validity) * 64])
+                    db.executemany(
+                        "INSERT INTO vec_bits(rowid, embedding) VALUES (?, vec_quantize_binary(?))",
+                        [(rid, vectors[i * size:(i + 1) * size]) for i, rid in enumerate(ids)
+                         if (validity[i >> 3] >> (i & 7)) & 1 and rid <= upto])
+                chunk = stop_at + 1
+                db.execute("INSERT OR REPLACE INTO meta VALUES ('bits_next', ?)", (str(chunk),))
+                db.commit()
+                if chunk - reported >= max(1, last // 20):
+                    reported = chunk
+                    log.info("fast search conversion: %d%%", 100 * chunk // max(last, 1))
+                time.sleep(0.005)  # leave the database free for questions and indexing between batches
+            have = db.execute("SELECT COUNT(*) FROM vec_bits").fetchone()[0]
+            want = db.execute("SELECT COUNT(*) FROM vec_chunks_rowids").fetchone()[0]
+            if have != want:
+                log.warning("fast search conversion: %d compact vectors for %d stored ones; not used", have, want)
+                return "mismatch"
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("INSERT OR REPLACE INTO meta VALUES ('bits_ready', '1')")
+            db.execute("DELETE FROM meta WHERE k IN ('bits_upto','bits_next')")
+            db.commit()
+            return "ready"
+        finally:
+            db.close()
 
 
 @dataclass
