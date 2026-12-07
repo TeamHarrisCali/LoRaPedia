@@ -21,8 +21,8 @@ try new features early. It is meant for a node you can afford to break.
   Any other pre-release name is ignored, and `latest` never points at a beta. On the beta channel the app and the updater read the
   newest 100 releases GitHub lists and choose the highest version themselves, comparing numbers (so `0.10.0` is above `0.9.0`, and
   `beta.10` above `beta.9`), because GitHub's own list order compares tags as text.
-- A beta sorts **below** the release it leads to (`0.12.0-beta.1` < `0.12.0`), so a node on the beta channel is moved to the final
-  `0.12.0` when it appears, and a stable node never sees any beta.
+- A beta sorts **below** the release it leads to (`0.13.0-beta.1` < `0.13.0`), so a node on the beta channel is moved to the final
+  `0.13.0` when it appears, and a stable node never sees any beta.
 - A backup of your settings and question log is made before every update, and a version that does not start is rolled back. Your
   Wikipedia files and search index are **not** backed up, and a beta may add new data files; read its release notes.
 - **Choosing Stable again does not downgrade by itself.** Updates never go backwards, so you stay on the beta you have until a stable
@@ -64,27 +64,27 @@ Your data (the `lorapedia-data` volume, or `./data`) is not touched by an update
 
 Every release image (the app, `lorapedia`, and the updater, `lorapedia-updater`) is signed with [cosign](https://docs.sigstore.dev/)
 using GitHub's identity for this repository's release workflow, and has a build-provenance attestation. Each release also carries the
-`docker-compose.yml` it was made with and a `SHA256SUMS` file. To check one (here 0.11.0):
+`docker-compose.yml` it was made with and a `SHA256SUMS` file. To check one (here 0.12.0):
 
 ```bash
-# The signature: succeeds only for an image built by this repository's release workflow, from tag v0.11.0
+# The signature: succeeds only for an image built by this repository's release workflow, from tag v0.12.0
 cosign verify \
-  --certificate-identity https://github.com/TeamHarrisCali/LoRaPedia/.github/workflows/release.yml@refs/tags/v0.11.0 \
+  --certificate-identity https://github.com/TeamHarrisCali/LoRaPedia/.github/workflows/release.yml@refs/tags/v0.12.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/teamharriscali/lorapedia:0.11.0
-# ... and the same for ghcr.io/teamharriscali/lorapedia-updater:0.11.0
+  ghcr.io/teamharriscali/lorapedia:0.12.0
+# ... and the same for ghcr.io/teamharriscali/lorapedia-updater:0.12.0
 
 # No cosign on this computer? Run it from its own container instead (the version the updater image is built with):
 docker run --rm gcr.io/projectsigstore/cosign:v3.1.4 verify \
-  --certificate-identity https://github.com/TeamHarrisCali/LoRaPedia/.github/workflows/release.yml@refs/tags/v0.11.0 \
+  --certificate-identity https://github.com/TeamHarrisCali/LoRaPedia/.github/workflows/release.yml@refs/tags/v0.12.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/teamharriscali/lorapedia:0.11.0
+  ghcr.io/teamharriscali/lorapedia:0.12.0
 
 # The compose file attached to the release, against the checksum attached beside it (download both into one folder)
 sha256sum -c SHA256SUMS
 
 # The provenance attestation (GitHub CLI)
-gh attestation verify oci://ghcr.io/teamharriscali/lorapedia:0.11.0 --repo TeamHarrisCali/LoRaPedia
+gh attestation verify oci://ghcr.io/teamharriscali/lorapedia:0.12.0 --repo TeamHarrisCali/LoRaPedia
 ```
 
 The signature check is exactly what the updater runs before it installs anything.

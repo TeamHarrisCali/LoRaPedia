@@ -313,6 +313,6 @@ pypubsub topics from a separate thread with a fake meshtastic interface; a share
 `httpx.MockTransport`, and the updater, GitHub and Docker are faked too. The knowledge-base tests generate a real ZIM with `libzim` and index and search it.
 The API is tested through FastAPI's test client, including the web guard (Host, Origin, password) and the "too close" hint on a failed delivery.
 
-`backend/tests` holds about 40 test modules and over 1,400 automated tests (1,403 at 0.11.0, parametrised cases counted), and none needs hardware or a
+`backend/tests` holds about 40 test modules and over 1,400 automated tests (1,423 at 0.12.0, parametrised cases counted), and none needs hardware or a
 model. CI (`.github/workflows/tests.yml`) runs them on Python 3.11, 3.12 and 3.13, type-checks and builds the frontend, builds both Docker images, and
 smoke-tests them (the app read-only and unprivileged, the compose file itself, the updater, and cosign inside the read-only updater).

@@ -5,6 +5,13 @@ All notable changes to LoRaPedia. The format follows [Keep a Changelog](https://
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-07
+
+**Fast search on the complete Wikipedia, texting-style weather questions, lost replies at close range, and documentation brought up to date.** This promotes [0.12.0-beta.3] to stable; the details are in the beta
+sections below. A library of 12 million passages is now searched in about 12 seconds instead of over a minute (an index made earlier is converted in the background after the update), a weather question typed
+as "hows the weather?" or "whats the temp outside?" reaches the nodes' sensors, and the Radio pages show a one-click fix for replies lost because the node's radio transmits too strongly for a radio a few feet
+away. The README, ARCHITECTURE.md, ETHICS.md and docs/ match the code of this version. The compose file is unchanged: update the image from Settings → Updates (or let the node do it).
+
 ## [0.12.0-beta.3] - 2026-12-04
 
 A test version for the beta channel: **weather questions typed the way people text them now reach the sensors.** Compose file unchanged.
@@ -23,6 +30,7 @@ A test version for the beta channel: **questions are answered much faster on a l
   sample of real vectors the top 10 matched the exhaustive search 98% of the time. An index made before this version is converted in the background after the update (a few minutes, resumes if
   interrupted; Settings reads the progress from `/api/kb/stats`), and searches use the exact vectors until it finishes. Library bundles you import get the copies too.
 - Searching runs in worker threads, so the web page and the health check keep answering during a search, and a library count that took a moment is remembered for a few seconds.
+
 
 ## [0.12.0-beta.1] - 2026-12-02
 

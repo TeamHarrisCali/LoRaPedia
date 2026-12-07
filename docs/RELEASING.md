@@ -1,6 +1,6 @@
 # Releasing
 
-A release is a git tag such as `v0.11.0`. Pushing the tag makes GitHub Actions test the code, build and **sign** the container
+A release is a git tag such as `v0.12.0`. Pushing the tag makes GitHub Actions test the code, build and **sign** the container
 images (amd64 and arm64), and publish a GitHub Release with notes from [CHANGELOG.md](../CHANGELOG.md). **Nothing is published until
 a tag is pushed**, and only the maintainer should push one. Installs that have update checks on will see a stable release
 within a day and (Docker + updater) apply it when idle. That is why a release is **checked and rehearsed** (below) as soon as the
@@ -8,7 +8,7 @@ workflow finishes, and why new work goes out as a beta first.
 
 ## Cutting a release
 
-1. **Pick the version** (semver; while 0.x anything may change; the stable release is currently 0.11.0). Edit
+1. **Pick the version** (semver; while 0.x anything may change; the stable release is currently 0.12.0). Edit
    `backend/lorapedia/__init__.py` (`__version__`, the only place) and move the `## [Unreleased]` items in `CHANGELOG.md` into a new
    `## [X.Y.Z] - YYYY-MM-DD` section. Promoting a beta that was tested is exactly this: the beta's code with only the version and the
    CHANGELOG section changed.
@@ -105,9 +105,9 @@ new beta by itself within a day.
 **Beta numbers and GitHub's list.** GitHub's release list compares `beta.10` as text, so it lists `v0.2.0-beta.10` *below* `beta.2`. An app
 or updater that reads only the first few releases then never sees it: that is what hid 0.2.0-beta.10 from every node (they read 5). The
 app and updater now read the newest 100 releases and choose the highest version themselves, numerically (`0.10.0` above `0.9.0`), so a
-name such as `v0.10.0-beta.1` or `v0.11.0-beta.1` works, as the stable 0.10.0 and 0.11.0 releases did. Installs older than 0.3.0-beta.1
+name such as `v0.10.0-beta.1` or `v0.11.0-beta.1` works, as the stable 0.10.0, 0.11.0 and 0.12.0 releases did. Installs older than 0.3.0-beta.1
 still read 5, so for them a pre-release must be listed in the top five: **keep the beta number at 9 or below and raise the minor version
-instead** (`v0.12.0-beta.1`, ..., `v0.12.0-beta.9`, then `v0.13.0-beta.1`; a stable 0.11.0 is followed by `v0.12.0-beta.1`). After publishing,
+instead** (`v0.13.0-beta.1`, ..., `v0.13.0-beta.9`, then `v0.14.0-beta.1`; a stable 0.12.0 is followed by `v0.13.0-beta.1`). After publishing,
 check the order the API gives (`gh api "repos/TeamHarrisCali/LoRaPedia/releases?per_page=5" --jq '.[].tag_name'`): the new tag
 should be among the first five, and in `?per_page=100`, which is what current installs read.
 
